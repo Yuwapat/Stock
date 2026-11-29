@@ -267,11 +267,32 @@
     let selectedCat = "ทั้งหมด";
     let carts = { withdraw: {}, restock: {} };
     let savedEmail = localStorage.getItem("yuwapat_stock_email") || "";
+    const CACHE_KEY = "yuwapat_stock_cache_v1";
 
     window.onload = function() {
       initGoogleAuth();
+      loadCachedDataFirst();
       loadData();
     };
+
+    // โหลดข้อมูลเก่าจากในเครื่องมาแสดงทันที (เปิดปุ๊บขึ้นปั๊บ ไม่ต้องรอดาวน์โหลด)
+    function loadCachedDataFirst() {
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.stocks && parsed.stocks.length > 0) {
+            appData = parsed;
+            document.getElementById('loading-box').classList.add('hidden');
+            renderUserDropdown();
+            renderCategories();
+            switchMode(activeMode);
+          }
+        }
+      } catch (e) {
+        console.error("Cache read error:", e);
+      }
+    }
 
     // --- ระบบล็อกอิน Google เก็บอีเมลอัตโนมัติ ---
     function initGoogleAuth() {
@@ -350,7 +371,12 @@
     async function loadData() {
       const icon = document.getElementById('refresh-icon');
       icon.classList.add('animate-spin');
-      document.getElementById('loading-box').classList.remove('hidden');
+      
+      // แสดงกล่องโหลดเฉพาะครั้งแรกสุดที่ยังไม่เคยมีข้อมูลในเครื่องเลย
+      const hasData = appData && appData.stocks && appData.stocks.length > 0;
+      if (!hasData) {
+        document.getElementById('loading-box').classList.remove('hidden');
+      }
 
       try {
         const res = await fetch(API_URL);
@@ -359,18 +385,27 @@
         icon.classList.remove('animate-spin');
 
         if (!data || data.success === false) {
-          Swal.fire({ icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: data ? data.error : 'ไม่พบข้อมูล', confirmButtonColor: '#14532d' });
+          if (!hasData) {
+            Swal.fire({ icon: 'error', title: 'โหลดข้อมูลไม่สำเร็จ', text: data ? data.error : 'ไม่พบข้อมูล', confirmButtonColor: '#14532d' });
+          }
           return;
         }
 
         appData = data;
+        // บันทึกข้อมูลล่าสุดลงเครื่องไว้ใช้เปิดครั้งหน้าทันที
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        } catch (e) {}
+
         renderUserDropdown();
         renderCategories();
         switchMode(activeMode);
       } catch (err) {
         document.getElementById('loading-box').classList.add('hidden');
         icon.classList.remove('animate-spin');
-        Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: 'กรุณาตรวจสอบลิงก์ API_URL และการตั้งค่าสิทธิ์ Anyone ใน Apps Script', confirmButtonColor: '#14532d' });
+        if (!hasData) {
+          Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: 'กรุณาตรวจสอบลิงก์ API_URL และการตั้งค่าสิทธิ์ Anyone ใน Apps Script', confirmButtonColor: '#14532d' });
+        }
       }
     }
 

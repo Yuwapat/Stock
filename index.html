@@ -319,12 +319,16 @@
     // 2. วาง Google Client ID (จาก Google Cloud Console) เพื่อดึงอีเมลอัตโนมัติ
     const GOOGLE_CLIENT_ID = "775125629910-or3v35bh5sfv9709p22tcmmv7fd9gvv6.apps.googleusercontent.com";
 
+    // 3. ตั้งเวลาแสดงหน้าจอต้อนรับสีเขียว (หน่วยเป็นมิลลิวินาที เช่น 2000 = 2 วินาที, 3000 = 3 วินาที)
+    const SPLASH_DURATION = 3500;
+
     let appData = { stocks: [], staffs: [], transactions: [] };
     let activeMode = "withdraw";
     let selectedCat = "ทั้งหมด";
     let carts = { withdraw: {}, restock: {} };
     let savedEmail = localStorage.getItem("yuwapat_stock_email") || "";
     const CACHE_KEY = "yuwapat_stock_cache_v1";
+    const splashStartTime = Date.now();
 
     window.onload = function() {
       initGoogleAuth();
@@ -332,18 +336,7 @@
       loadData();
     };
 
-    // ฟังก์ชันปิดหน้า Splash Screen แบบนุ่มนวล
-    function hideSplashScreen() {
-      const splash = document.getElementById('splash-screen');
-      if (splash && !splash.classList.contains('hidden')) {
-        splash.classList.add('opacity-0', 'pointer-events-none');
-        setTimeout(() => {
-          splash.classList.add('hidden');
-        }, 500);
-      }
-    }
-
-    // โหลดข้อมูลเก่าจากในเครื่องมาแสดงทันที (เปิดปุ๊บขึ้นปั๊บ ไม่ต้องรอดาวน์โหลด)
+    // โหลดข้อมูลเก่าจากในเครื่องมาเตรียมไว้เบื้องหลัง
     function loadCachedDataFirst() {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
@@ -351,10 +344,10 @@
           const parsed = JSON.parse(cached);
           if (parsed && parsed.stocks && parsed.stocks.length > 0) {
             appData = parsed;
-            hideSplashScreen(true);
             renderUserDropdown();
             renderCategories();
             switchMode(activeMode);
+            hideSplashScreen();
           }
         }
       } catch (e) {
@@ -362,15 +355,18 @@
       }
     }
 
-    function hideSplashScreen(instant = false) {
+    // ปิดหน้า Splash Screen โดยรอให้ครบเวลาขั้นต่ำ (SPLASH_DURATION) ก่อนเสมอ
+    function hideSplashScreen() {
       const splash = document.getElementById('splash-screen');
       if (!splash || splash.classList.contains('hidden')) return;
-      if (instant) {
-        splash.classList.add('hidden');
-      } else {
+      
+      const elapsed = Date.now() - splashStartTime;
+      const remaining = Math.max(0, SPLASH_DURATION - elapsed);
+
+      setTimeout(() => {
         splash.classList.add('splash-fade-out');
         setTimeout(() => splash.classList.add('hidden'), 500);
-      }
+      }, remaining);
     }
 
     // --- ระบบล็อกอิน Google เก็บอีเมลอัตโนมัติ ---
@@ -455,7 +451,7 @@
       try {
         const res = await fetch(API_URL);
         const data = await res.json();
-        hideSplashScreen(false);
+        hideSplashScreen();
         icon.classList.remove('animate-spin');
 
         if (!data || data.success === false) {
@@ -475,7 +471,7 @@
         renderCategories();
         switchMode(activeMode);
       } catch (err) {
-        hideSplashScreen(false);
+        hideSplashScreen();
         icon.classList.remove('animate-spin');
         if (!hasData) {
           Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: 'กรุณาตรวจสอบลิงก์ API_URL และการตั้งค่าสิทธิ์ Anyone ใน Apps Script', confirmButtonColor: '#14532d' });

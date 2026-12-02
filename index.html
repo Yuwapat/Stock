@@ -74,7 +74,7 @@
       transition: opacity 0.5s ease-out;
     }
 
-    /* สไตล์ใบเสร็จ 7-11 */
+    /* สไตล์ใบเสร็จกระดาษ */
     .receipt-paper {
       background: #ffffff;
       position: relative;
@@ -226,7 +226,7 @@
         <div id="items-container" class="space-y-3"></div>
       </div>
 
-      <!-- โหมด 3: รายงานสรุป & ใบเสร็จ 7-11 -->
+      <!-- โหมด 3: รายงานสรุป & ใบเสร็จสรุปการเบิก -->
       <div id="page-report" class="hidden space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
@@ -241,97 +241,124 @@
           </div>
         </div>
 
-        <!-- ==================== ส่วนใบเสร็จสรุปการเบิกรายคน (สไตล์ 7-11) ==================== -->
+        <!-- ==================== ส่วนใบเสร็จสรุปการเบิกรายบุคคล (เฉพาะเมลโรงเรียน) ==================== -->
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-6 bg-[#14532d] rounded-full"></span>
-              <h3 class="font-bold text-slate-900 text-base">ใบเสร็จสรุปการเบิกรายบุคคล</h3>
+              <h3 class="font-bold text-slate-900 text-base">ใบเสร็จสรุปการเบิกวัสดุ</h3>
             </div>
-            <span class="text-[11px] font-bold px-2 py-0.5 bg-green-50 text-[#14532d] rounded-md border border-green-200">7-ELEVEN STYLE</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 bg-green-50 text-[#14532d] rounded-md border border-green-200">เฉพาะบุคลากร</span>
           </div>
 
-          <!-- ตัวกรองเลือกชื่อแม่บ้าน + ช่วงเวลา -->
-          <div class="space-y-2.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-500 mb-1">เลือกชื่อผู้เบิก (ป้าแม่บ้าน / บุคลากร)</label>
-              <select id="receipt-user-select" onchange="renderReceipt711()" class="w-full py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-sm focus:outline-none focus:border-[#14532d]">
-                <option value="__ALL__">รวมผู้เบิกทุกคน</option>
-              </select>
+          <!-- กล่องล็อกสิทธิ์เมื่อยังไม่ล็อกอินด้วยเมล @yuwapat.ac.th -->
+          <div id="receipt-locked-box" class="py-8 px-4 bg-slate-50 border border-dashed border-slate-300 rounded-2xl text-center space-y-2">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
             </div>
-
-            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
-              <button onclick="setReceiptPeriod('day')" id="period-day" class="py-1.5 rounded-lg text-xs font-bold bg-[#14532d] text-white shadow-2xs transition">รายวัน (วันนี้)</button>
-              <button onclick="setReceiptPeriod('week')" id="period-week" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">รายสัปดาห์</button>
-              <button onclick="setReceiptPeriod('month')" id="period-month" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">รายเดือน</button>
-            </div>
+            <h4 class="font-bold text-slate-800 text-sm">จำกัดสิทธิ์เฉพาะอีเมลโรงเรียน</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              กรุณาเข้าสู่ระบบด้วยบัญชี Google ของโรงเรียน (<span class="font-bold text-[#14532d]">@yuwapat.ac.th</span>) ที่แถบด้านบนสุดเพื่อเปิดดูใบเสร็จสรุปการเบิก
+            </p>
           </div>
 
-          <!-- ตัวใบเสร็จกระดาษความร้อน -->
-          <div class="pt-2">
-            <div class="receipt-zigzag-top"></div>
-            <div id="receipt-paper-box" class="receipt-paper px-5 py-5 text-slate-800 border-x border-slate-200/80">
-              <!-- หัวใบเสร็จ -->
-              <div class="text-center border-b-2 border-dashed border-slate-300 pb-3.5">
-                <div class="inline-block px-2.5 py-0.5 bg-[#14532d] text-white font-bold text-[10px] tracking-widest rounded mb-1.5">
-                  YUWAPAT STOCK RECEIPT
-                </div>
-                <h4 class="font-bold text-base text-slate-900 leading-tight">โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">ใบสรุปรายการเบิกวัสดุและอุปกรณ์</p>
+          <!-- เนื้อหาใบเสร็จ (แสดงเมื่อล็อกอินด้วย @yuwapat.ac.th แล้ว) -->
+          <div id="receipt-unlocked-area" class="hidden space-y-3">
+            <!-- ตัวกรองเลือกชื่อแม่บ้าน + ช่วงเวลา -->
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1">เลือกชื่อผู้เบิก (ป้าแม่บ้าน / บุคลากร)</label>
+                <select id="receipt-user-select" onchange="renderReceipt711()" class="w-full py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-sm focus:outline-none focus:border-[#14532d]">
+                  <option value="__ALL__">รวมผู้เบิกทุกคน</option>
+                </select>
               </div>
 
-              <!-- ข้อมูลผู้เบิกและช่วงเวลา -->
-              <div class="py-3 border-b border-dashed border-slate-300 text-xs space-y-1">
-                <div class="flex justify-between">
-                  <span class="text-slate-500">ผู้เบิกวัสดุ:</span>
-                  <span id="rcp-user-name" class="font-bold text-slate-900">-</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-500">รอบสรุปยอด:</span>
-                  <span id="rcp-period-label" class="font-bold text-[#14532d]">-</span>
-                </div>
-                <div class="flex justify-between">
-                  <span class="text-slate-500">วันที่พิมพ์สรุป:</span>
-                  <span id="rcp-print-date" class="text-slate-700">-</span>
-                </div>
+              <!-- ปุ่มเลือกช่วงเวลา 5 รูปแบบ -->
+              <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl">
+                <button onclick="setReceiptPeriod('day')" id="period-day" class="py-1.5 rounded-lg text-[11px] font-bold bg-[#14532d] text-white shadow-2xs transition">วันนี้</button>
+                <button onclick="setReceiptPeriod('week')" id="period-week" class="py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">7 วัน</button>
+                <button onclick="setReceiptPeriod('month')" id="period-month" class="py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">เดือนนี้</button>
+                <button onclick="setReceiptPeriod('all')" id="period-all" class="py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">ทั้งหมด</button>
+                <button onclick="setReceiptPeriod('custom')" id="period-custom" class="py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">เลือกวันที่</button>
               </div>
 
-              <!-- หัวตารางรายการ -->
-              <div class="flex justify-between text-[11px] font-bold text-slate-400 pt-2.5 pb-1.5 border-b border-slate-200">
-                <span>รายการวัสดุ (รวมยอดสุทธิ)</span>
-                <span>จำนวนเบิก</span>
-              </div>
-
-              <!-- รายการสินค้าในใบเสร็จ -->
-              <div id="rcp-items-body" class="py-2 space-y-2 text-xs min-h-[80px]"></div>
-
-              <!-- ยอดรวมท้ายใบเสร็จ -->
-              <div class="border-t-2 border-dashed border-slate-300 pt-3 mt-2 space-y-1">
-                <div class="flex justify-between items-center text-xs text-slate-600">
-                  <span>จำนวนรายการทั้งหมด</span>
-                  <span id="rcp-total-kinds" class="font-bold">0 รายการ</span>
+              <!-- ช่องเลือกวันเริ่มต้น - วันสิ้นสุด (แสดงเมื่อกด "เลือกวันที่") -->
+              <div id="custom-date-range-box" class="hidden bg-green-50/70 border border-green-200 rounded-xl p-2.5 grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-[#14532d] mb-0.5">ตั้งแต่วันที่</label>
+                  <input type="date" id="rcp-start-date" onchange="renderReceipt711()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-[#14532d]">
                 </div>
-                <div class="flex justify-between items-center text-sm font-bold text-slate-900 pt-1">
-                  <span>รวมเบิกทั้งสิ้น</span>
-                  <span id="rcp-total-qty" class="text-base text-[#14532d]">0 หน่วย</span>
+                <div>
+                  <label class="block text-[10px] font-bold text-[#14532d] mb-0.5">ถึงวันที่</label>
+                  <input type="date" id="rcp-end-date" onchange="renderReceipt711()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-[#14532d]">
                 </div>
-              </div>
-
-              <!-- บาร์โค้ดจำลองด้านล่างใบเสร็จ -->
-              <div class="mt-4 pt-3 border-t border-dashed border-slate-300 text-center">
-                <div class="barcode-lines w-4/5 mx-auto opacity-80"></div>
-                <div id="rcp-ref-code" class="text-[10px] font-mono text-slate-400 tracking-widest mt-1">REF: YW-2026-0000</div>
-                <p class="text-[11px] text-slate-500 mt-1.5 font-medium">*** ขอบคุณที่ร่วมกันดูแลรักษาอุปกรณ์โรงเรียน ***</p>
               </div>
             </div>
-            <div class="receipt-zigzag-bottom"></div>
-          </div>
 
-          <!-- ปุ่มคัดลอกใบเสร็จส่ง LINE -->
-          <button onclick="copyReceiptText()" class="w-full py-3 bg-[#14532d] hover:bg-green-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-            คัดลอกใบเสร็จส่ง LINE / Telegram
-          </button>
+            <!-- ตัวใบเสร็จกระดาษความร้อน -->
+            <div class="pt-1">
+              <div class="receipt-zigzag-top"></div>
+              <div id="receipt-paper-box" class="receipt-paper px-5 py-5 text-slate-800 border-x border-slate-200/80">
+                <!-- หัวใบเสร็จพร้อมโลโก้โรงเรียน (school-logo.png) -->
+                <div class="text-center border-b-2 border-dashed border-slate-300 pb-3.5">
+                  <img src="school-logo.png" alt="โลโก้โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์" onerror="this.style.display='none'" class="w-14 h-14 object-contain mx-auto mb-2">
+                  <h4 class="font-bold text-base text-slate-900 leading-tight">โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์</h4>
+                  <p class="text-[11px] text-slate-500 mt-0.5">ใบสรุปรายการเบิกวัสดุและอุปกรณ์</p>
+                </div>
+
+                <!-- ข้อมูลผู้เบิกและช่วงเวลา -->
+                <div class="py-3 border-b border-dashed border-slate-300 text-xs space-y-1">
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">ผู้เบิกวัสดุ:</span>
+                    <span id="rcp-user-name" class="font-bold text-slate-900">-</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">รอบสรุปยอด:</span>
+                    <span id="rcp-period-label" class="font-bold text-[#14532d] text-right">-</span>
+                  </div>
+                  <div class="flex justify-between">
+                    <span class="text-slate-500">วันที่พิมพ์สรุป:</span>
+                    <span id="rcp-print-date" class="text-slate-700">-</span>
+                  </div>
+                </div>
+
+                <!-- หัวตารางรายการ -->
+                <div class="flex justify-between text-[11px] font-bold text-slate-400 pt-2.5 pb-1.5 border-b border-slate-200">
+                  <span>รายการวัสดุ (รวมยอดสุทธิ)</span>
+                  <span>จำนวนเบิก</span>
+                </div>
+
+                <!-- รายการสินค้าในใบเสร็จ -->
+                <div id="rcp-items-body" class="py-2 space-y-2.5 text-xs min-h-[80px]"></div>
+
+                <!-- ยอดรวมท้ายใบเสร็จ -->
+                <div class="border-t-2 border-dashed border-slate-300 pt-3 mt-2 space-y-1">
+                  <div class="flex justify-between items-center text-xs text-slate-600">
+                    <span>จำนวนรายการทั้งหมด</span>
+                    <span id="rcp-total-kinds" class="font-bold">0 รายการ</span>
+                  </div>
+                  <div class="flex justify-between items-center text-sm font-bold text-slate-900 pt-1">
+                    <span>รวมเบิกทั้งสิ้น</span>
+                    <span id="rcp-total-qty" class="text-base text-[#14532d]">0 หน่วย</span>
+                  </div>
+                </div>
+
+                <!-- บาร์โค้ดจำลองด้านล่างใบเสร็จ -->
+                <div class="mt-4 pt-3 border-t border-dashed border-slate-300 text-center">
+                  <div class="barcode-lines w-4/5 mx-auto opacity-80"></div>
+                  <div id="rcp-ref-code" class="text-[10px] font-mono text-slate-400 tracking-widest mt-1">REF: YW-2026-0000</div>
+                  <p class="text-[11px] text-slate-500 mt-1.5 font-medium">*** ขอบคุณที่ร่วมกันดูแลรักษาอุปกรณ์โรงเรียน ***</p>
+                </div>
+              </div>
+              <div class="receipt-zigzag-bottom"></div>
+            </div>
+
+            <!-- ปุ่มคัดลอกใบเสร็จส่ง LINE -->
+            <button onclick="copyReceiptText()" class="w-full py-3 bg-[#14532d] hover:bg-green-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              คัดลอกใบเสร็จส่ง LINE / Telegram
+            </button>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
@@ -463,7 +490,7 @@
     let appData = { stocks: [], staffs: [], transactions: [] };
     let activeMode = "withdraw";
     let selectedCat = "ทั้งหมด";
-    let receiptPeriod = "day"; // 'day' | 'week' | 'month'
+    let receiptPeriod = "day"; // 'day' | 'week' | 'month' | 'all' | 'custom'
     let currentReceiptShareText = "";
     let carts = { withdraw: {}, restock: {} };
     let savedEmail = localStorage.getItem("yuwapat_stock_email") || "";
@@ -471,12 +498,20 @@
     const splashStartTime = Date.now();
 
     window.onload = function() {
+      initDefaultCustomDates();
       initGoogleAuth();
       loadCachedDataFirst();
       loadData();
     };
 
-    // โหลดข้อมูลเก่าจากในเครื่องมาเตรียมไว้เบื้องหลัง
+    function initDefaultCustomDates() {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const startEl = document.getElementById('rcp-start-date');
+      const endEl = document.getElementById('rcp-end-date');
+      if (startEl && !startEl.value) startEl.value = todayStr;
+      if (endEl && !endEl.value) endEl.value = todayStr;
+    }
+
     function loadCachedDataFirst() {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
@@ -495,7 +530,6 @@
       }
     }
 
-    // ปิดหน้า Splash Screen โดยรอให้ครบเวลาขั้นต่ำ (SPLASH_DURATION) ก่อนเสมอ
     function hideSplashScreen() {
       const splash = document.getElementById('splash-screen');
       if (!splash || splash.classList.contains('hidden')) return;
@@ -538,6 +572,7 @@
           savedEmail = profile.email;
           localStorage.setItem("yuwapat_stock_email", savedEmail);
           updateEmailUI();
+          if (activeMode === 'report') renderReceipt711();
         }
       } catch (e) {
         console.error("Decode JWT error:", e);
@@ -550,6 +585,7 @@
       document.getElementById('auth-email').value = "";
       updateEmailUI();
       initGoogleAuth();
+      if (activeMode === 'report') renderReceipt711();
     }
 
     function updateEmailUI() {
@@ -567,6 +603,10 @@
         display.innerText = "เข้าสู่ระบบเพื่อบันทึกอีเมลอัตโนมัติ";
         logoutBtn.classList.add("hidden");
       }
+    }
+
+    function isSchoolEmail() {
+      return Boolean(savedEmail && savedEmail.trim().toLowerCase().endsWith("@yuwapat.ac.th"));
     }
 
     function escapeHtml(str) {
@@ -656,7 +696,7 @@
 
       if (prevVal) select.value = prevVal;
 
-      // อัปเดตรายชื่อในตัวกรองใบเสร็จ 7-11 ด้วย
+      // อัปเดตรายชื่อในตัวกรองใบเสร็จ
       const rcpSelect = document.getElementById('receipt-user-select');
       if (rcpSelect) {
         const prevRcpVal = rcpSelect.value;
@@ -987,17 +1027,29 @@
       }
     }
 
-    // --- โหมด 3: รายงานสรุป & ใบเสร็จ 7-11 ---
+    // --- โหมด 3: รายงานสรุป & ใบเสร็จสรุปการเบิก ---
     function setReceiptPeriod(period) {
       receiptPeriod = period;
-      ['day', 'week', 'month'].forEach(p => {
+      ['day', 'week', 'month', 'all', 'custom'].forEach(p => {
         const btn = document.getElementById('period-' + p);
-        if (p === period) {
-          btn.className = "py-1.5 rounded-lg text-xs font-bold bg-[#14532d] text-white shadow-2xs transition";
-        } else {
-          btn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        if (btn) {
+          if (p === period) {
+            btn.className = "py-1.5 rounded-lg text-[11px] font-bold bg-[#14532d] text-white shadow-2xs transition";
+          } else {
+            btn.className = "py-1.5 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition";
+          }
         }
       });
+
+      const customBox = document.getElementById('custom-date-range-box');
+      if (customBox) {
+        if (period === 'custom') {
+          customBox.classList.remove('hidden');
+        } else {
+          customBox.classList.add('hidden');
+        }
+      }
+
       renderReceipt711();
     }
 
@@ -1023,6 +1075,19 @@
     }
 
     function renderReceipt711() {
+      const lockedBox = document.getElementById('receipt-locked-box');
+      const unlockedArea = document.getElementById('receipt-unlocked-area');
+
+      // ตรวจสอบสิทธิ์เฉพาะเมลโรงเรียน @yuwapat.ac.th
+      if (!isSchoolEmail()) {
+        if (lockedBox) lockedBox.classList.remove('hidden');
+        if (unlockedArea) unlockedArea.classList.add('hidden');
+        return;
+      }
+
+      if (lockedBox) lockedBox.classList.add('hidden');
+      if (unlockedArea) unlockedArea.classList.remove('hidden');
+
       const selectedUser = document.getElementById('receipt-user-select').value;
       const now = new Date();
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1030,13 +1095,34 @@
       startOfWeek.setDate(startOfToday.getDate() - 6);
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
+      let customStart = null;
+      let customEnd = null;
+      if (receiptPeriod === 'custom') {
+        const sVal = document.getElementById('rcp-start-date').value;
+        const eVal = document.getElementById('rcp-end-date').value;
+        if (sVal) {
+          const [sy, sm, sd] = sVal.split('-').map(Number);
+          customStart = new Date(sy, sm - 1, sd);
+        }
+        if (eVal) {
+          const [ey, em, ed] = eVal.split('-').map(Number);
+          customEnd = new Date(ey, em - 1, ed);
+        }
+      }
+
       let periodTitle = "";
       if (receiptPeriod === 'day') {
         periodTitle = `รายวัน (${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })})`;
       } else if (receiptPeriod === 'week') {
-        periodTitle = `รายสัปดาห์ (${startOfWeek.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} - ${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})`;
-      } else {
-        periodTitle = `รายเดือน (${now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })})`;
+        periodTitle = `7 วันล่าสุด (${startOfWeek.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} - ${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})`;
+      } else if (receiptPeriod === 'month') {
+        periodTitle = `เดือนนี้ (${now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })})`;
+      } else if (receiptPeriod === 'all') {
+        periodTitle = `สรุปการเบิกทั้งหมด`;
+      } else if (receiptPeriod === 'custom') {
+        const sText = customStart ? customStart.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '-';
+        const eText = customEnd ? customEnd.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '-';
+        periodTitle = `ช่วงวันที่ ${sText} - ${eText}`;
       }
 
       document.getElementById('rcp-user-name').innerText = selectedUser === "__ALL__" ? "รวมผู้เบิกทุกคน" : selectedUser;
@@ -1047,12 +1133,20 @@
       const filtered = (appData.transactions || []).filter(t => {
         if (t.type !== "เบิกออก") return false;
         if (selectedUser !== "__ALL__" && t.user !== selectedUser) return false;
+        if (receiptPeriod === 'all') return true;
+
         const d = parseTransDate(t);
         if (!d) return true;
         const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
         if (receiptPeriod === 'day') return dDay.getTime() === startOfToday.getTime();
         if (receiptPeriod === 'week') return dDay >= startOfWeek && dDay <= startOfToday;
         if (receiptPeriod === 'month') return dDay >= startOfMonth && dDay <= startOfToday;
+        if (receiptPeriod === 'custom') {
+          if (customStart && dDay < customStart) return false;
+          if (customEnd && dDay > customEnd) return false;
+          return true;
+        }
         return true;
       });
 
@@ -1060,10 +1154,14 @@
       filtered.forEach(t => {
         const key = t.id || t.name;
         if (!grouped[key]) {
-          grouped[key] = { id: t.id, name: t.name, qty: 0, unit: t.unit, count: 0 };
+          grouped[key] = { id: t.id, name: t.name, qty: 0, unit: t.unit, count: 0, byUser: {} };
         }
-        grouped[key].qty += Number(t.qty) || 0;
+        const q = Number(t.qty) || 0;
+        grouped[key].qty += q;
         grouped[key].count += 1;
+
+        const uName = (t.user || "ไม่ระบุชื่อ").trim();
+        grouped[key].byUser[uName] = (grouped[key].byUser[uName] || 0) + q;
       });
 
       const summaryList = Object.values(grouped);
@@ -1078,13 +1176,28 @@
       }
 
       let totalUnits = 0;
+      const isAllUsers = selectedUser === "__ALL__";
+
       bodyEl.innerHTML = summaryList.map((item, idx) => {
         totalUnits += item.qty;
+
+        let userBreakdownHtml = "";
+        if (isAllUsers) {
+          const userDetails = Object.entries(item.byUser)
+            .map(([u, q]) => `${escapeHtml(u)} (${q})`)
+            .join(', ');
+          userBreakdownHtml = `
+            <div class="mt-1 inline-block px-2 py-0.5 bg-green-50 border border-green-200/80 rounded-md text-[10px] text-[#14532d] font-semibold leading-snug">
+              ผู้เบิก: ${userDetails}
+            </div>`;
+        }
+
         return `
-          <div class="flex justify-between items-start gap-2">
+          <div class="flex justify-between items-start gap-2 pb-1.5 border-b border-slate-100 last:border-b-0">
             <div class="min-w-0 pr-2">
               <div class="font-bold text-slate-800 leading-snug">${idx + 1}. ${escapeHtml(item.name)}</div>
               <div class="text-[10px] text-slate-400">รหัส ${escapeHtml(item.id)} • เบิก ${item.count} ครั้ง</div>
+              ${userBreakdownHtml}
             </div>
             <div class="font-bold text-slate-900 shrink-0">${item.qty} ${escapeHtml(item.unit)}</div>
           </div>`;
@@ -1093,7 +1206,15 @@
       document.getElementById('rcp-total-kinds').innerText = `${summaryList.length} รายการ`;
       document.getElementById('rcp-total-qty').innerText = `${totalUnits} หน่วย`;
 
-      const lines = summaryList.map((item, idx) => `${idx + 1}. ${item.name} : ${item.qty} ${item.unit}`);
+      const lines = summaryList.map((item, idx) => {
+        let baseLine = `${idx + 1}. ${item.name} : ${item.qty} ${item.unit}`;
+        if (isAllUsers) {
+          const uText = Object.entries(item.byUser).map(([u, q]) => `${u} ${q}`).join(', ');
+          baseLine += `\n   └ ผู้เบิก: ${uText}`;
+        }
+        return baseLine;
+      });
+
       currentReceiptShareText =
         `🧾 ใบเสร็จสรุปการเบิกวัสดุ\n` +
         `🏫 รร.อนุบาลยุวพัฒน์นครสวรรค์\n` +

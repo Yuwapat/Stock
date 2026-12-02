@@ -73,6 +73,35 @@
       pointer-events: none;
       transition: opacity 0.5s ease-out;
     }
+
+    /* สไตล์ใบเสร็จ 7-11 */
+    .receipt-paper {
+      background: #ffffff;
+      position: relative;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
+    }
+    .receipt-zigzag-top {
+      height: 8px;
+      background: linear-gradient(-45deg, #ffffff 4px, transparent 0), linear-gradient(45deg, #ffffff 4px, transparent 0);
+      background-size: 8px 8px;
+    }
+    .receipt-zigzag-bottom {
+      height: 8px;
+      background: linear-gradient(-45deg, transparent 4px, #ffffff 0), linear-gradient(45deg, transparent 4px, #ffffff 0);
+      background-size: 8px 8px;
+    }
+    .barcode-lines {
+      height: 32px;
+      background: repeating-linear-gradient(
+        to right,
+        #1e293b 0px, #1e293b 2px,
+        transparent 2px, transparent 4px,
+        #1e293b 4px, #1e293b 5px,
+        transparent 5px, transparent 8px,
+        #1e293b 8px, #1e293b 11px,
+        transparent 11px, transparent 13px
+      );
+    }
   </style>
 </head>
 <body>
@@ -112,99 +141,92 @@
           </span>
           <h1 class="text-xl font-bold tracking-tight text-white">คลังวัสดุและอุปกรณ์</h1>
         </div>
-        <button onclick="loadData()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 flex items-center justify-center text-white transition" title="อัปเดตข้อมูล">
-          <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <button onclick="loadData()" title="อัปเดตข้อมูลล่าสุด" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition text-xs font-semibold text-white">
+          <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
+          <span>อัปเดต</span>
         </button>
       </div>
 
-      <!-- แถบแสดงสถานะการล็อกอิน Google (จำอีเมลอัตโนมัติ) -->
-      <div class="mt-3 bg-white/10 border border-white/20 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
-        <div class="min-w-0 flex items-center gap-2">
+      <!-- แถบแสดงบัญชี Google ที่ล็อกอินอยู่ (เก็บอีเมลอัตโนมัติ) -->
+      <div id="account-bar" class="mt-3 flex items-center justify-between bg-black/20 px-3 py-2 rounded-xl text-xs">
+        <div class="flex items-center gap-2 min-w-0">
           <span class="w-2 h-2 rounded-full bg-green-300 shrink-0"></span>
-          <span id="logged-email-display" class="truncate text-green-50 font-medium">ยังไม่ได้เข้าสู่ระบบ Google</span>
+          <span id="logged-email-display" class="truncate text-green-50 font-medium">กำลังตรวจสอบบัญชี...</span>
         </div>
         <div id="google-btn-container" class="shrink-0"></div>
-        <button id="logout-btn" onclick="signOutGoogle()" class="hidden shrink-0 text-green-200 underline font-semibold">เปลี่ยนบัญชี</button>
+        <button id="logout-btn" onclick="signOutGoogle()" class="hidden shrink-0 text-green-200 underline ml-2 font-semibold">สลับบัญชี</button>
       </div>
 
-      <!-- แถบเลือกผู้ทำรายการแบบฝังใน Header -->
-      <div class="mt-3 bg-white rounded-2xl p-3 shadow-sm text-slate-800">
-        <div class="flex items-center justify-between text-xs text-slate-500 mb-1 px-1">
-          <span class="font-bold text-[#14532d]">ผู้ทำรายการปัจจุบัน</span>
-          <span id="header-role-tag" class="bg-green-50 text-[#14532d] px-2 py-0.5 rounded font-semibold">โหมดเบิกอุปกรณ์</span>
+      <!-- การ์ดเลือกผู้ทำรายการ -->
+      <div class="mt-3 bg-white rounded-2xl p-3.5 shadow-sm text-slate-800">
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="user-select" class="text-xs font-bold text-[#14532d] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#14532d]"></span>
+            ผู้ทำรายการปัจจุบัน
+          </label>
+          <span id="header-role-tag" class="text-[11px] font-semibold text-slate-400">โหมดเบิกอุปกรณ์</span>
         </div>
-        <select id="user-select" onchange="handleUserChange(this.value)" class="w-full py-2 px-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#14532d]">
-          <option value="">-- กำลังโหลดรายชื่อ... --</option>
+        <select id="user-select" onchange="handleUserChange(this.value)" class="w-full py-2.5 px-3 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-[#14532d]">
+          <option value="">-- เลือกชื่อผู้ทำรายการ --</option>
         </select>
         <div id="custom-name-wrap" class="hidden mt-2">
-          <input type="text" id="custom-name-input" placeholder="พิมพ์ชื่อ-นามสกุล หรือชื่อเล่น..." class="w-full py-2 px-3 border border-[#14532d] rounded-xl bg-green-50/30 focus:bg-white focus:outline-none">
+          <input type="text" id="custom-name-input" placeholder="พิมพ์ชื่อ-นามสกุลผู้ทำรายการ..." class="w-full py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#14532d]">
         </div>
       </div>
     </header>
 
-    <!-- ==================== MAIN CONTENT ==================== -->
-    <main class="flex-1 px-4 pt-4 pb-36 overflow-y-auto space-y-4">
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-1 px-4 pt-4 pb-28">
 
-      <!-- โหมด 1 & 2: เบิกอุปกรณ์ / เติมสต็อก -->
-      <div id="page-market" class="hidden space-y-4">
-        
-        <!-- กล่องยืนยันสิทธิ์ (แสดงเฉพาะตอนกดแท็บ เติมสต็อก) -->
-        <div id="restock-auth-card" class="hidden bg-white rounded-2xl p-4 border-2 border-[#14532d] shadow-xs space-y-3">
-          <div class="flex items-center justify-between text-[#14532d]">
+      <!-- โหมด 1 และ 2: หน้าเลือกวัสดุ (เบิกอุปกรณ์ & เติมสต็อก) -->
+      <div id="page-market" class="space-y-4">
+
+        <!-- กล่องยืนยันสิทธิ์เฉพาะหน้าเติมสต็อก (@yuwapat.ac.th + PIN) -->
+        <div id="restock-auth-card" class="hidden bg-white border border-green-200 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-              <h2 class="font-bold text-base">ยืนยันสิทธิ์เติมสต็อก (@yuwapat.ac.th)</h2>
+              <span class="w-2 h-6 bg-[#14532d] rounded-full"></span>
+              <h3 class="font-bold text-[#14532d] text-base">ยืนยันสิทธิ์เจ้าหน้าที่เติมสต็อก</h3>
             </div>
+            <span class="text-[11px] font-bold px-2 py-0.5 bg-green-50 text-[#14532d] rounded-md">เฉพาะบุคลากร</span>
           </div>
           <div class="grid grid-cols-1 gap-2.5">
-            <input type="email" id="auth-email" placeholder="อีเมล name@yuwapat.ac.th (ดึงอัตโนมัติเมื่อล็อกอิน)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-[#14532d] focus:outline-none">
-            <input type="password" id="auth-pin" inputmode="numeric" placeholder="กรอกรหัส PIN ยืนยัน" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-[#14532d] focus:outline-none">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">อีเมลองค์กร (@yuwapat.ac.th)</label>
+              <input type="email" id="auth-email" placeholder="ชื่อผู้ใช้@yuwapat.ac.th" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium focus:outline-none focus:border-[#14532d]">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">รหัส PIN สำหรับเติมสต็อก</label>
+              <input type="password" id="auth-pin" inputmode="numeric" maxlength="6" placeholder="กรอกรหัส PIN 4 หลัก" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-bold tracking-widest focus:outline-none focus:border-[#14532d]">
+            </div>
           </div>
         </div>
 
-        <!-- ช่องค้นหา -->
-        <div class="relative">
-          <input type="text" id="search-input" oninput="renderItems()" placeholder="ค้นหาชื่ออุปกรณ์ หรือรหัส เช่น กาแฟ, A0001..." 
-            class="w-full pl-11 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs focus:outline-none focus:border-[#14532d]">
-          <svg class="w-5 h-5 text-[#14532d] absolute left-4 top-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/>
-          </svg>
+        <!-- ช่องค้นหา + แถบหมวดหมู่ -->
+        <div class="space-y-2.5">
+          <div class="relative">
+            <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/>
+            </svg>
+            <input type="text" id="search-input" oninput="renderItems()" placeholder="ค้นหาชื่อวัสดุ หรือรหัส (เช่น A0001)..." class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-slate-800 shadow-2xs focus:outline-none focus:border-[#14532d]">
+          </div>
+
+          <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar py-1"></div>
         </div>
 
-        <!-- แถบเลือกหมวดหมู่แบบ Pill -->
-        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-
-        <!-- หัวข้อรายการ + ตัวนับจำนวน -->
-        <div class="flex items-center justify-between px-1">
-          <h3 id="list-heading" class="font-bold text-slate-800 text-base">รายการวัสดุทั้งหมด</h3>
+        <!-- หัวข้อรายการ -->
+        <div class="flex justify-between items-center pt-1">
+          <h2 id="list-heading" class="text-base font-bold text-slate-900">รายการวัสดุทั้งหมด</h2>
           <span id="list-counter" class="text-xs font-semibold text-slate-500">0 รายการ</span>
         </div>
 
-        <!-- รายการสินค้า -->
-        <div id="items-container" class="space-y-3">
-          <!-- โครงร่างการ์ดระหว่างรอข้อมูลครั้งแรก (Skeleton) -->
-          <div class="bg-white rounded-2xl p-3.5 flex items-center gap-3.5 animate-pulse">
-            <div class="w-20 h-20 rounded-xl bg-slate-200 shrink-0"></div>
-            <div class="flex-1 space-y-2.5">
-              <div class="h-3 bg-slate-200 rounded w-1/3"></div>
-              <div class="h-4 bg-slate-200 rounded w-3/4"></div>
-              <div class="h-3 bg-slate-200 rounded w-1/2"></div>
-            </div>
-          </div>
-          <div class="bg-white rounded-2xl p-3.5 flex items-center gap-3.5 animate-pulse">
-            <div class="w-20 h-20 rounded-xl bg-slate-200 shrink-0"></div>
-            <div class="flex-1 space-y-2.5">
-              <div class="h-3 bg-slate-200 rounded w-1/3"></div>
-              <div class="h-4 bg-slate-200 rounded w-2/3"></div>
-              <div class="h-3 bg-slate-200 rounded w-1/2"></div>
-            </div>
-          </div>
-        </div>
+        <!-- รายการสินค้าแบบ Card List -->
+        <div id="items-container" class="space-y-3"></div>
       </div>
 
-      <!-- โหมด 3: รายงานสรุป -->
+      <!-- โหมด 3: รายงานสรุป & ใบเสร็จ 7-11 -->
       <div id="page-report" class="hidden space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
@@ -217,6 +239,99 @@
             <div id="rep-low" class="text-3xl font-bold text-slate-900 mt-1">0</div>
             <span class="text-[11px] text-slate-500">รายการใกล้หมด</span>
           </div>
+        </div>
+
+        <!-- ==================== ส่วนใบเสร็จสรุปการเบิกรายคน (สไตล์ 7-11) ==================== -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-6 bg-[#14532d] rounded-full"></span>
+              <h3 class="font-bold text-slate-900 text-base">ใบเสร็จสรุปการเบิกรายบุคคล</h3>
+            </div>
+            <span class="text-[11px] font-bold px-2 py-0.5 bg-green-50 text-[#14532d] rounded-md border border-green-200">7-ELEVEN STYLE</span>
+          </div>
+
+          <!-- ตัวกรองเลือกชื่อแม่บ้าน + ช่วงเวลา -->
+          <div class="space-y-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-500 mb-1">เลือกชื่อผู้เบิก (ป้าแม่บ้าน / บุคลากร)</label>
+              <select id="receipt-user-select" onchange="renderReceipt711()" class="w-full py-2 px-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-sm focus:outline-none focus:border-[#14532d]">
+                <option value="__ALL__">รวมผู้เบิกทุกคน</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button onclick="setReceiptPeriod('day')" id="period-day" class="py-1.5 rounded-lg text-xs font-bold bg-[#14532d] text-white shadow-2xs transition">รายวัน (วันนี้)</button>
+              <button onclick="setReceiptPeriod('week')" id="period-week" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">รายสัปดาห์</button>
+              <button onclick="setReceiptPeriod('month')" id="period-month" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">รายเดือน</button>
+            </div>
+          </div>
+
+          <!-- ตัวใบเสร็จกระดาษความร้อน -->
+          <div class="pt-2">
+            <div class="receipt-zigzag-top"></div>
+            <div id="receipt-paper-box" class="receipt-paper px-5 py-5 text-slate-800 border-x border-slate-200/80">
+              <!-- หัวใบเสร็จ -->
+              <div class="text-center border-b-2 border-dashed border-slate-300 pb-3.5">
+                <div class="inline-block px-2.5 py-0.5 bg-[#14532d] text-white font-bold text-[10px] tracking-widest rounded mb-1.5">
+                  YUWAPAT STOCK RECEIPT
+                </div>
+                <h4 class="font-bold text-base text-slate-900 leading-tight">โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">ใบสรุปรายการเบิกวัสดุและอุปกรณ์</p>
+              </div>
+
+              <!-- ข้อมูลผู้เบิกและช่วงเวลา -->
+              <div class="py-3 border-b border-dashed border-slate-300 text-xs space-y-1">
+                <div class="flex justify-between">
+                  <span class="text-slate-500">ผู้เบิกวัสดุ:</span>
+                  <span id="rcp-user-name" class="font-bold text-slate-900">-</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">รอบสรุปยอด:</span>
+                  <span id="rcp-period-label" class="font-bold text-[#14532d]">-</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">วันที่พิมพ์สรุป:</span>
+                  <span id="rcp-print-date" class="text-slate-700">-</span>
+                </div>
+              </div>
+
+              <!-- หัวตารางรายการ -->
+              <div class="flex justify-between text-[11px] font-bold text-slate-400 pt-2.5 pb-1.5 border-b border-slate-200">
+                <span>รายการวัสดุ (รวมยอดสุทธิ)</span>
+                <span>จำนวนเบิก</span>
+              </div>
+
+              <!-- รายการสินค้าในใบเสร็จ -->
+              <div id="rcp-items-body" class="py-2 space-y-2 text-xs min-h-[80px]"></div>
+
+              <!-- ยอดรวมท้ายใบเสร็จ -->
+              <div class="border-t-2 border-dashed border-slate-300 pt-3 mt-2 space-y-1">
+                <div class="flex justify-between items-center text-xs text-slate-600">
+                  <span>จำนวนรายการทั้งหมด</span>
+                  <span id="rcp-total-kinds" class="font-bold">0 รายการ</span>
+                </div>
+                <div class="flex justify-between items-center text-sm font-bold text-slate-900 pt-1">
+                  <span>รวมเบิกทั้งสิ้น</span>
+                  <span id="rcp-total-qty" class="text-base text-[#14532d]">0 หน่วย</span>
+                </div>
+              </div>
+
+              <!-- บาร์โค้ดจำลองด้านล่างใบเสร็จ -->
+              <div class="mt-4 pt-3 border-t border-dashed border-slate-300 text-center">
+                <div class="barcode-lines w-4/5 mx-auto opacity-80"></div>
+                <div id="rcp-ref-code" class="text-[10px] font-mono text-slate-400 tracking-widest mt-1">REF: YW-2026-0000</div>
+                <p class="text-[11px] text-slate-500 mt-1.5 font-medium">*** ขอบคุณที่ร่วมกันดูแลรักษาอุปกรณ์โรงเรียน ***</p>
+              </div>
+            </div>
+            <div class="receipt-zigzag-bottom"></div>
+          </div>
+
+          <!-- ปุ่มคัดลอกใบเสร็จส่ง LINE -->
+          <button onclick="copyReceiptText()" class="w-full py-3 bg-[#14532d] hover:bg-green-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+            คัดลอกใบเสร็จส่ง LINE / Telegram
+          </button>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
@@ -342,12 +457,14 @@
     // 2. วาง Google Client ID (จาก Google Cloud Console) เพื่อดึงอีเมลอัตโนมัติ
     const GOOGLE_CLIENT_ID = "775125629910-or3v35bh5sfv9709p22tcmmv7fd9gvv6.apps.googleusercontent.com";
 
-    // 3. ตั้งเวลาแสดงหน้าจอต้อนรับสีเขียว (หน่วยเป็นมิลลิวินาที เช่น 2000 = 2 วินาที, 3000 = 3 วินาที)
+    // 3. ตั้งเวลาแสดงหน้าจอต้อนรับสีเขียว (หน่วยเป็นมิลลิวินาที เช่น 2000 = 2 วินาที)
     const SPLASH_DURATION = 3000;
 
     let appData = { stocks: [], staffs: [], transactions: [] };
     let activeMode = "withdraw";
     let selectedCat = "ทั้งหมด";
+    let receiptPeriod = "day"; // 'day' | 'week' | 'month'
+    let currentReceiptShareText = "";
     let carts = { withdraw: {}, restock: {} };
     let savedEmail = localStorage.getItem("yuwapat_stock_email") || "";
     const CACHE_KEY = "yuwapat_stock_cache_v1";
@@ -466,6 +583,24 @@
       return url;
     }
 
+    // --- ขยายดูรูปภาพขนาดใหญ่ (Lightbox) ---
+    function openImageLightbox(url, name, id) {
+      if (!url) return;
+      document.getElementById('lightbox-img').src = url;
+      document.getElementById('lightbox-item-name').innerText = name || '';
+      document.getElementById('lightbox-item-id').innerText = id || '';
+      const modal = document.getElementById('image-lightbox-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImageLightbox() {
+      const modal = document.getElementById('image-lightbox-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('lightbox-img').src = "";
+    }
+
     async function loadData() {
       const icon = document.getElementById('refresh-icon');
       icon.classList.add('animate-spin');
@@ -485,7 +620,6 @@
         }
 
         appData = data;
-        // บันทึกข้อมูลล่าสุดลงเครื่องไว้ใช้เปิดครั้งหน้าทันที
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         } catch (e) {}
@@ -521,6 +655,22 @@
       select.appendChild(customOpt);
 
       if (prevVal) select.value = prevVal;
+
+      // อัปเดตรายชื่อในตัวกรองใบเสร็จ 7-11 ด้วย
+      const rcpSelect = document.getElementById('receipt-user-select');
+      if (rcpSelect) {
+        const prevRcpVal = rcpSelect.value;
+        rcpSelect.innerHTML = '<option value="__ALL__">รวมผู้เบิกทุกคน</option>';
+        const userSet = new Set(appData.staffs.map(s => s.name));
+        (appData.transactions || []).forEach(t => { if (t.user) userSet.add(t.user); });
+        userSet.forEach(name => {
+          const opt = document.createElement('option');
+          opt.value = name;
+          opt.textContent = name;
+          rcpSelect.appendChild(opt);
+        });
+        if (prevRcpVal) rcpSelect.value = prevRcpVal;
+      }
     }
 
     function handleUserChange(val) {
@@ -713,48 +863,51 @@
         return;
       }
 
+      bar.classList.remove('hidden');
       const totalItems = entries.length;
-      const totalPieces = entries.reduce((sum, [, qty]) => sum + qty, 0);
+      const totalPieces = entries.reduce((sum, [, q]) => sum + q, 0);
 
       document.getElementById('cart-badge-count').innerText = totalItems;
-      document.getElementById('cart-bar-label').innerText = activeMode === 'withdraw' ? 'รายการเบิกในตะกร้า' : 'รายการเติมในตะกร้า';
-      document.getElementById('cart-bar-sub').innerText = `รวมทั้งหมด ${totalPieces} หน่วย`;
-      bar.classList.remove('hidden');
+      document.getElementById('cart-bar-label').innerText = activeMode === 'withdraw' ? 'รายการเตรียมเบิก' : 'รายการเตรียมเติมเข้าคลัง';
+      document.getElementById('cart-bar-sub').innerText = `รวม ${totalItems} รายการ (${totalPieces} ชิ้น)`;
     }
 
-    // --- หน้าต่างสรุปรายการและส่งข้อมูล ---
+    // --- เปิดหน้าต่างยืนยันรายการ ---
     function openSummaryModal() {
       const userName = getSelectedUserName();
       if (!userName) {
-        Swal.fire({ icon: 'warning', title: 'กรุณาระบุชื่อผู้ทำรายการ', text: 'เลือกชื่อของคุณจากแถบด้านบนก่อนส่งรายการครับ', confirmButtonColor: '#14532d' });
+        Swal.fire({ icon: 'warning', title: 'กรุณาเลือกชื่อผู้ทำรายการ', text: 'เลือกชื่อจากช่องด้านบนก่อนกดส่งรายการครับ', confirmButtonColor: '#14532d' });
         return;
       }
 
       if (activeMode === 'restock') {
-        const email = document.getElementById('auth-email').value.trim().toLowerCase();
-        const pin = document.getElementById('auth-pin').value.trim();
-        if (!email.endsWith('@yuwapat.ac.th')) {
-          Swal.fire({ icon: 'warning', title: 'ไม่มีสิทธิ์เติมสต็อก', text: 'กรุณากรอกอีเมล @yuwapat.ac.th หรือล็อกอินด้วยบัญชีโรงเรียน', confirmButtonColor: '#14532d' });
+        const email = (document.getElementById('auth-email').value || "").trim().toLowerCase();
+        const pin = (document.getElementById('auth-pin').value || "").trim();
+        if (!email.endsWith("@yuwapat.ac.th")) {
+          Swal.fire({ icon: 'warning', title: 'ไม่มีสิทธิ์เติมสต็อก', text: 'กรุณากรอกอีเมล @yuwapat.ac.th ของโรงเรียน', confirmButtonColor: '#14532d' });
           return;
         }
         if (!pin) {
-          Swal.fire({ icon: 'warning', title: 'กรุณากรอกรหัส PIN', text: 'ระบุรหัส PIN 4 หลักเพื่อยืนยันการเติมสต็อก', confirmButtonColor: '#14532d' });
+          Swal.fire({ icon: 'warning', title: 'กรุณากรอกรหัส PIN', text: 'ระบุรหัส PIN 4 หลักสำหรับเติมสต็อก', confirmButtonColor: '#14532d' });
           return;
         }
       }
 
       const currentCart = carts[activeMode];
-      const listEl = document.getElementById('modal-items-list');
-      document.getElementById('modal-title').innerText = activeMode === 'withdraw' ? 'ยืนยันรายการเบิกอุปกรณ์' : 'ยืนยันรายการเติมสต็อก';
+      const entries = Object.entries(currentCart);
+      if (entries.length === 0) return;
+
+      document.getElementById('modal-title').innerText = activeMode === 'withdraw' ? 'ยืนยันรายการเบิกวัสดุ' : 'ยืนยันรายการเติมสต็อก';
       document.getElementById('modal-confirm-btn').innerText = activeMode === 'withdraw' ? 'ยืนยันส่งใบเบิก' : 'ยืนยันเติมสต็อก';
       document.getElementById('modal-user-display').innerText = userName;
 
-      listEl.innerHTML = Object.entries(currentCart).map(([id, qty]) => {
+      const listEl = document.getElementById('modal-items-list');
+      listEl.innerHTML = entries.map(([id, qty]) => {
         const item = appData.stocks.find(s => s.id === id);
         return `
           <div class="p-3 flex justify-between items-center text-sm">
             <div class="pr-2">
-              <div class="font-bold text-slate-800">${escapeHtml(item ? item.name : id)}</div>
+              <div class="font-bold text-slate-900">${escapeHtml(item ? item.name : id)}</div>
               <div class="text-xs text-slate-400">รหัส: ${escapeHtml(id)}</div>
             </div>
             <div class="font-bold text-[#14532d] shrink-0">${qty} ${escapeHtml(item ? item.unit : '')}</div>
@@ -772,36 +925,16 @@
       modal.classList.remove('flex');
     }
 
-    // --- ขยายดูรูปภาพขนาดใหญ่บนหน้าเดิม ---
-    function openImageLightbox(url, name, id) {
-      if (!url) return;
-      document.getElementById('lightbox-img').src = url;
-      document.getElementById('lightbox-item-name').innerText = name || '';
-      document.getElementById('lightbox-item-id').innerText = id || '';
-      const modal = document.getElementById('image-lightbox-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeImageLightbox() {
-      const modal = document.getElementById('image-lightbox-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      document.getElementById('lightbox-img').src = '';
-    }
-
     async function confirmSubmitOrder() {
-      const btn = document.getElementById('modal-confirm-btn');
       const userName = getSelectedUserName();
       const note = document.getElementById('modal-note').value.trim();
       const currentCart = carts[activeMode];
-
       const items = Object.entries(currentCart).map(([id, qty]) => {
         const item = appData.stocks.find(s => s.id === id);
         return {
-          id,
+          id: id,
           name: item ? item.name : id,
-          qty,
+          qty: qty,
           unit: item ? item.unit : ""
         };
       });
@@ -810,13 +943,14 @@
         action: activeMode,
         user: userName,
         note: note,
-        email: activeMode === 'restock' ? document.getElementById('auth-email').value.trim() : (savedEmail || ""),
-        pin: activeMode === 'restock' ? document.getElementById('auth-pin').value.trim() : "",
-        items: items
+        items: items,
+        email: activeMode === 'restock' ? (document.getElementById('auth-email').value || "").trim() : savedEmail,
+        pin: activeMode === 'restock' ? (document.getElementById('auth-pin').value || "").trim() : ""
       };
 
+      const btn = document.getElementById('modal-confirm-btn');
       btn.disabled = true;
-      btn.innerText = "กำลังบันทึกข้อมูล...";
+      btn.innerText = "กำลังบันทึก...";
 
       try {
         const res = await fetch(API_URL, {
@@ -828,34 +962,174 @@
         btn.disabled = false;
         btn.innerText = activeMode === 'withdraw' ? 'ยืนยันส่งใบเบิก' : 'ยืนยันเติมสต็อก';
 
-        if (result && result.success) {
-          carts[activeMode] = {};
-          document.getElementById('modal-note').value = "";
-          closeSummaryModal();
-          updateFloatingCart();
-          Swal.fire({
-            icon: 'success',
-            title: 'บันทึกเรียบร้อย!',
-            text: activeMode === 'withdraw' ? 'ส่งรายการเบิกอุปกรณ์เรียบร้อยแล้ว' : 'อัปเดตยอดเติมสต็อกเข้าคลังแล้ว',
-            confirmButtonColor: '#14532d'
-          });
-          loadData();
-        } else {
-          Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: result ? result.error : 'เกิดข้อผิดพลาด', confirmButtonColor: '#14532d' });
+        if (!result.success) {
+          Swal.fire({ icon: 'error', title: 'บันทึกรายการไม่สำเร็จ', text: result.error, confirmButtonColor: '#14532d' });
+          return;
         }
+
+        carts[activeMode] = {};
+        document.getElementById('modal-note').value = "";
+        closeSummaryModal();
+
+        Swal.fire({
+          icon: 'success',
+          title: activeMode === 'withdraw' ? 'ส่งใบเบิกเรียบร้อย!' : 'เติมสต็อกเรียบร้อย!',
+          text: 'ระบบตัด/เพิ่มยอดคงเหลือในคลังเรียบร้อยแล้ว',
+          timer: 2000,
+          showConfirmButton: false
+        });
+
+        await loadData();
       } catch (err) {
         btn.disabled = false;
         btn.innerText = activeMode === 'withdraw' ? 'ยืนยันส่งใบเบิก' : 'ยืนยันเติมสต็อก';
-        Swal.fire({ icon: 'error', title: 'เชื่อมต่อไม่สำเร็จ', text: 'กรุณาลองใหม่อีกครั้ง', confirmButtonColor: '#14532d' });
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง', confirmButtonColor: '#14532d' });
       }
     }
 
-    // --- โหมด 3: รายงานสรุป ---
+    // --- โหมด 3: รายงานสรุป & ใบเสร็จ 7-11 ---
+    function setReceiptPeriod(period) {
+      receiptPeriod = period;
+      ['day', 'week', 'month'].forEach(p => {
+        const btn = document.getElementById('period-' + p);
+        if (p === period) {
+          btn.className = "py-1.5 rounded-lg text-xs font-bold bg-[#14532d] text-white shadow-2xs transition";
+        } else {
+          btn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+        }
+      });
+      renderReceipt711();
+    }
+
+    function parseTransDate(t) {
+      if (t.isoDate) {
+        const d = new Date(t.isoDate);
+        if (!isNaN(d.getTime())) return d;
+      }
+      if (!t.date) return null;
+      const m = String(t.date).match(/(\d{1,4})[\/\-](\d{1,2})[\/\-](\d{1,4})/);
+      if (m) {
+        let p1 = parseInt(m[1], 10);
+        let p2 = parseInt(m[2], 10);
+        let p3 = parseInt(m[3], 10);
+        let day, month, year;
+        if (p1 > 1000) { year = p1; month = p2 - 1; day = p3; }
+        else { day = p1; month = p2 - 1; year = p3; }
+        if (year > 2400) year -= 543;
+        return new Date(year, month, day);
+      }
+      const fallback = new Date(t.date);
+      return isNaN(fallback.getTime()) ? null : fallback;
+    }
+
+    function renderReceipt711() {
+      const selectedUser = document.getElementById('receipt-user-select').value;
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfWeek = new Date(startOfToday);
+      startOfWeek.setDate(startOfToday.getDate() - 6);
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      let periodTitle = "";
+      if (receiptPeriod === 'day') {
+        periodTitle = `รายวัน (${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })})`;
+      } else if (receiptPeriod === 'week') {
+        periodTitle = `รายสัปดาห์ (${startOfWeek.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} - ${now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})`;
+      } else {
+        periodTitle = `รายเดือน (${now.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })})`;
+      }
+
+      document.getElementById('rcp-user-name').innerText = selectedUser === "__ALL__" ? "รวมผู้เบิกทุกคน" : selectedUser;
+      document.getElementById('rcp-period-label').innerText = periodTitle;
+      document.getElementById('rcp-print-date').innerText = now.toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' }) + " น.";
+      document.getElementById('rcp-ref-code').innerText = `REF: YW-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${receiptPeriod.toUpperCase()}`;
+
+      const filtered = (appData.transactions || []).filter(t => {
+        if (t.type !== "เบิกออก") return false;
+        if (selectedUser !== "__ALL__" && t.user !== selectedUser) return false;
+        const d = parseTransDate(t);
+        if (!d) return true;
+        const dDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        if (receiptPeriod === 'day') return dDay.getTime() === startOfToday.getTime();
+        if (receiptPeriod === 'week') return dDay >= startOfWeek && dDay <= startOfToday;
+        if (receiptPeriod === 'month') return dDay >= startOfMonth && dDay <= startOfToday;
+        return true;
+      });
+
+      const grouped = {};
+      filtered.forEach(t => {
+        const key = t.id || t.name;
+        if (!grouped[key]) {
+          grouped[key] = { id: t.id, name: t.name, qty: 0, unit: t.unit, count: 0 };
+        }
+        grouped[key].qty += Number(t.qty) || 0;
+        grouped[key].count += 1;
+      });
+
+      const summaryList = Object.values(grouped);
+      const bodyEl = document.getElementById('rcp-items-body');
+
+      if (summaryList.length === 0) {
+        bodyEl.innerHTML = `<div class="py-6 text-center text-slate-400 text-xs">ไม่มีรายการเบิกในช่วงเวลานี้</div>`;
+        document.getElementById('rcp-total-kinds').innerText = "0 รายการ";
+        document.getElementById('rcp-total-qty').innerText = "0 หน่วย";
+        currentReceiptShareText = `🧾 ใบสรุปการเบิกวัสดุ (${periodTitle})\nผู้เบิก: ${selectedUser === "__ALL__" ? "รวมทุกคน" : selectedUser}\n- ไม่มีรายการเบิกในช่วงเวลานี้ -`;
+        return;
+      }
+
+      let totalUnits = 0;
+      bodyEl.innerHTML = summaryList.map((item, idx) => {
+        totalUnits += item.qty;
+        return `
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0 pr-2">
+              <div class="font-bold text-slate-800 leading-snug">${idx + 1}. ${escapeHtml(item.name)}</div>
+              <div class="text-[10px] text-slate-400">รหัส ${escapeHtml(item.id)} • เบิก ${item.count} ครั้ง</div>
+            </div>
+            <div class="font-bold text-slate-900 shrink-0">${item.qty} ${escapeHtml(item.unit)}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('rcp-total-kinds').innerText = `${summaryList.length} รายการ`;
+      document.getElementById('rcp-total-qty').innerText = `${totalUnits} หน่วย`;
+
+      const lines = summaryList.map((item, idx) => `${idx + 1}. ${item.name} : ${item.qty} ${item.unit}`);
+      currentReceiptShareText =
+        `🧾 ใบเสร็จสรุปการเบิกวัสดุ\n` +
+        `🏫 รร.อนุบาลยุวพัฒน์นครสวรรค์\n` +
+        `👤 ผู้เบิก: ${selectedUser === "__ALL__" ? "รวมผู้เบิกทุกคน" : selectedUser}\n` +
+        `📅 รอบสรุป: ${periodTitle}\n` +
+        `------------------------\n` +
+        lines.join("\n") + `\n` +
+        `------------------------\n` +
+        `รวมทั้งหมด: ${summaryList.length} รายการ (${totalUnits} หน่วย)`;
+    }
+
+    function copyReceiptText() {
+      if (!currentReceiptShareText) return;
+      const textarea = document.createElement('textarea');
+      textarea.value = currentReceiptShareText;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      Swal.fire({
+        icon: 'success',
+        title: 'คัดลอกใบเสร็จแล้ว!',
+        text: 'สามารถนำไปกดวาง (Paste) ส่งในกลุ่ม LINE ได้ทันทีครับ',
+        timer: 2000,
+        showConfirmButton: false
+      });
+    }
+
     function renderReport() {
       const totalEl = document.getElementById('rep-total');
       const lowEl = document.getElementById('rep-low');
       const stockList = document.getElementById('rep-stock-list');
       const historyList = document.getElementById('rep-history-list');
+
+      renderReceipt711();
 
       totalEl.innerText = appData.stocks.length;
       const lowItems = appData.stocks.filter(s => s.remain <= s.minStock);

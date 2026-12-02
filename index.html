@@ -283,14 +283,14 @@
               </div>
 
               <!-- ช่องเลือกวันเริ่มต้น - วันสิ้นสุด (แสดงเมื่อกด "เลือกวันที่") -->
-              <div id="custom-date-range-box" class="hidden bg-green-50/70 border border-green-200 rounded-xl p-2.5 grid grid-cols-2 gap-2">
-                <div>
-                  <label class="block text-[10px] font-bold text-[#14532d] mb-0.5">ตั้งแต่วันที่</label>
-                  <input type="date" id="rcp-start-date" onchange="renderReceipt711()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-[#14532d]">
+              <div id="custom-date-range-box" class="hidden bg-green-50/70 border border-green-200 rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="rcp-start-date" class="text-xs font-bold text-[#14532d] shrink-0">ตั้งแต่วันที่</label>
+                  <input type="date" id="rcp-start-date" onchange="renderReceipt711()" class="w-44 max-w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 text-center focus:outline-none focus:border-[#14532d]">
                 </div>
-                <div>
-                  <label class="block text-[10px] font-bold text-[#14532d] mb-0.5">ถึงวันที่</label>
-                  <input type="date" id="rcp-end-date" onchange="renderReceipt711()" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-[#14532d]">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="rcp-end-date" class="text-xs font-bold text-[#14532d] shrink-0">ถึงวันที่</label>
+                  <input type="date" id="rcp-end-date" onchange="renderReceipt711()" class="w-44 max-w-full px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 text-center focus:outline-none focus:border-[#14532d]">
                 </div>
               </div>
             </div>

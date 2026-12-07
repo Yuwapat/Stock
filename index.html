@@ -105,21 +105,46 @@
 
     /* สไตล์สำหรับการสั่งพิมพ์ / บันทึกเป็น PDF เฉพาะใบเสร็จ */
     @media print {
-      body * {
-        visibility: hidden;
+      body, html {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
       }
-      #receipt-print-area, #receipt-print-area * {
-        visibility: visible;
+      /* ซ่อนทุกอย่างที่ไม่ใช่ใบเสร็จแบบไม่กินพื้นที่หน้ากระดาษ */
+      #splash-screen,
+      header,
+      nav,
+      #floating-cart,
+      #summary-modal,
+      #image-lightbox-modal,
+      #page-market,
+      #page-report > div:not(#receipt-card-wrapper),
+      #receipt-card-wrapper > div:not(#receipt-unlocked-area),
+      #receipt-unlocked-area > div:not(#receipt-print-area) {
+        display: none !important;
+      }
+      .app-container,
+      main,
+      #page-report,
+      #receipt-card-wrapper,
+      #receipt-unlocked-area {
+        display: block !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
       }
       #receipt-print-area {
-        position: fixed;
-        left: 50%;
-        top: 0;
-        transform: translateX(-50%);
-        width: 100%;
-        max-width: 380px;
-        background: #ffffff;
-        padding: 0;
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        max-width: 400px !important;
+        margin: 10px auto !important;
+        padding: 0 !important;
       }
       .receipt-paper {
         box-shadow: none !important;
@@ -269,7 +294,7 @@
         </div>
 
         <!-- ==================== ส่วนใบเสร็จสรุปการเบิกรายบุคคล (เฉพาะเมลโรงเรียน) ==================== -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+        <div id="receipt-card-wrapper" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-6 bg-[#14532d] rounded-full"></span>

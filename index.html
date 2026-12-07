@@ -102,6 +102,33 @@
         transparent 11px, transparent 13px
       );
     }
+
+    /* สไตล์สำหรับการสั่งพิมพ์ / บันทึกเป็น PDF เฉพาะใบเสร็จ */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receipt-print-area, #receipt-print-area * {
+        visibility: visible;
+      }
+      #receipt-print-area {
+        position: fixed;
+        left: 50%;
+        top: 0;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 380px;
+        background: #ffffff;
+        padding: 0;
+      }
+      .receipt-paper {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .receipt-zigzag-top, .receipt-zigzag-bottom {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -296,7 +323,7 @@
             </div>
 
             <!-- ตัวใบเสร็จกระดาษความร้อน -->
-            <div class="pt-1">
+            <div id="receipt-print-area" class="pt-1">
               <div class="receipt-zigzag-top"></div>
               <div id="receipt-paper-box" class="receipt-paper px-5 py-5 text-slate-800 border-x border-slate-200/80">
                 <!-- หัวใบเสร็จพร้อมโลโก้โรงเรียน (school-logo.png) -->
@@ -353,11 +380,23 @@
               <div class="receipt-zigzag-bottom"></div>
             </div>
 
-            <!-- ปุ่มคัดลอกใบเสร็จส่ง LINE -->
-            <button onclick="copyReceiptText()" class="w-full py-3 bg-[#14532d] hover:bg-green-900 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
-              คัดลอกใบเสร็จส่ง LINE / Telegram
-            </button>
+            <!-- ปุ่มส่งออกใบเสร็จ (PDF / CSV / คัดลอก) -->
+            <div class="space-y-2 pt-1">
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="exportReceiptPDF()" class="py-2.5 px-3 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                  <span>บันทึก PDF / พิมพ์</span>
+                </button>
+                <button onclick="exportReceiptCSV()" class="py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>โหลดไฟล์ Excel (CSV)</span>
+                </button>
+              </div>
+              <button onclick="copyReceiptText()" class="w-full py-2.5 bg-[#14532d] hover:bg-green-900 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                <span>คัดลอกข้อความส่ง LINE / Telegram</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -479,19 +518,20 @@
 
   <script>
     // 1. วาง URL เว็บแอป (/exec) ของ Google Apps Script ที่นี่
-    const API_URL = "https://script.google.com/macros/s/AKfycbxJFPsAPf8O8FpbKYroOMdpOEgAl-PQpLJMS6X7-vfmke7rfrXyhqjzElp0jnlJu16ptw/exec";
+    const API_URL = "ใส่ลิงก์_APPS_SCRIPT_EXEC_ที่นี่";
     
     // 2. วาง Google Client ID (จาก Google Cloud Console) เพื่อดึงอีเมลอัตโนมัติ
-    const GOOGLE_CLIENT_ID = "775125629910-or3v35bh5sfv9709p22tcmmv7fd9gvv6.apps.googleusercontent.com";
+    const GOOGLE_CLIENT_ID = "ใส่_GOOGLE_CLIENT_ID_ที่นี่";
 
     // 3. ตั้งเวลาแสดงหน้าจอต้อนรับสีเขียว (หน่วยเป็นมิลลิวินาที เช่น 2000 = 2 วินาที)
-    const SPLASH_DURATION = 3000;
+    const SPLASH_DURATION = 2000;
 
     let appData = { stocks: [], staffs: [], transactions: [] };
     let activeMode = "withdraw";
     let selectedCat = "ทั้งหมด";
     let receiptPeriod = "day"; // 'day' | 'week' | 'month' | 'all' | 'custom'
     let currentReceiptShareText = "";
+    let currentReceiptExportData = { user: "", period: "", items: [] };
     let carts = { withdraw: {}, restock: {} };
     let savedEmail = localStorage.getItem("yuwapat_stock_email") || "";
     const CACHE_KEY = "yuwapat_stock_cache_v1";
@@ -1154,17 +1194,31 @@
       filtered.forEach(t => {
         const key = t.id || t.name;
         if (!grouped[key]) {
-          grouped[key] = { id: t.id, name: t.name, qty: 0, unit: t.unit, count: 0, byUser: {} };
+          grouped[key] = { id: t.id, name: t.name, qty: 0, unit: t.unit, count: 0, byUser: {}, dates: new Set() };
         }
         const q = Number(t.qty) || 0;
         grouped[key].qty += q;
         grouped[key].count += 1;
 
+        const dObj = parseTransDate(t);
+        const dateLabel = dObj
+          ? dObj.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })
+          : String(t.date || '').split(' ')[0];
+        if (dateLabel) grouped[key].dates.add(dateLabel);
+
         const uName = (t.user || "ไม่ระบุชื่อ").trim();
         grouped[key].byUser[uName] = (grouped[key].byUser[uName] || 0) + q;
       });
 
-      const summaryList = Object.values(grouped);
+      const summaryList = Object.values(grouped).map(item => ({
+        ...item,
+        dateStr: Array.from(item.dates).join(', ')
+      }));
+      currentReceiptExportData = {
+        user: selectedUser === "__ALL__" ? "รวมผู้เบิกทุกคน" : selectedUser,
+        period: periodTitle,
+        items: summaryList
+      };
       const bodyEl = document.getElementById('rcp-items-body');
 
       if (summaryList.length === 0) {
@@ -1192,11 +1246,13 @@
             </div>`;
         }
 
+        const dateTag = item.dateStr ? ` • วันที่ ${escapeHtml(item.dateStr)}` : "";
+
         return `
           <div class="flex justify-between items-start gap-2 pb-1.5 border-b border-slate-100 last:border-b-0">
             <div class="min-w-0 pr-2">
               <div class="font-bold text-slate-800 leading-snug">${idx + 1}. ${escapeHtml(item.name)}</div>
-              <div class="text-[10px] text-slate-400">รหัส ${escapeHtml(item.id)} • เบิก ${item.count} ครั้ง</div>
+              <div class="text-[10px] text-slate-400">รหัส ${escapeHtml(item.id)} • เบิก ${item.count} ครั้ง${dateTag}</div>
               ${userBreakdownHtml}
             </div>
             <div class="font-bold text-slate-900 shrink-0">${item.qty} ${escapeHtml(item.unit)}</div>
@@ -1207,7 +1263,8 @@
       document.getElementById('rcp-total-qty').innerText = `${totalUnits} หน่วย`;
 
       const lines = summaryList.map((item, idx) => {
-        let baseLine = `${idx + 1}. ${item.name} : ${item.qty} ${item.unit}`;
+        const dText = item.dateStr ? ` [วันที่ ${item.dateStr}]` : "";
+        let baseLine = `${idx + 1}. ${item.name} : ${item.qty} ${item.unit}${dText}`;
         if (isAllUsers) {
           const uText = Object.entries(item.byUser).map(([u, q]) => `${u} ${q}`).join(', ');
           baseLine += `\n   └ ผู้เบิก: ${uText}`;
@@ -1239,6 +1296,66 @@
         icon: 'success',
         title: 'คัดลอกใบเสร็จแล้ว!',
         text: 'สามารถนำไปกดวาง (Paste) ส่งในกลุ่ม LINE ได้ทันทีครับ',
+        timer: 2000,
+        showConfirmButton: false
+      });
+    }
+
+    function exportReceiptPDF() {
+      if (!currentReceiptExportData.items || currentReceiptExportData.items.length === 0) {
+        Swal.fire({ icon: 'warning', title: 'ไม่มีรายการให้ส่งออก', text: 'ไม่พบรายการเบิกในช่วงเวลาที่เลือกครับ', confirmButtonColor: '#14532d' });
+        return;
+      }
+      window.print();
+    }
+
+    function exportReceiptCSV() {
+      const { user, period, items } = currentReceiptExportData;
+      if (!items || items.length === 0) {
+        Swal.fire({ icon: 'warning', title: 'ไม่มีรายการให้ส่งออก', text: 'ไม่พบรายการเบิกในช่วงเวลาที่เลือกครับ', confirmButtonColor: '#14532d' });
+        return;
+      }
+
+      const escapeCsv = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+      const rows = [
+        [escapeCsv("โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์ - ใบสรุปรายการเบิกวัสดุและอุปกรณ์")],
+        [escapeCsv(`ผู้เบิก: ${user}`), escapeCsv(`รอบสรุปยอด: ${period}`)],
+        [],
+        [escapeCsv("ลำดับ"), escapeCsv("วันที่เบิก"), escapeCsv("รหัสวัสดุ"), escapeCsv("รายการวัสดุ"), escapeCsv("จำนวนเบิกสุทธิ"), escapeCsv("หน่วยนับ"), escapeCsv("จำนวนครั้งที่เบิก"), escapeCsv("รายละเอียดผู้เบิก (คนละกี่หน่วย)")]
+      ];
+
+      items.forEach((item, idx) => {
+        const byUserStr = Object.entries(item.byUser)
+          .map(([u, q]) => `${u} (${q} ${item.unit})`)
+          .join(', ');
+        rows.push([
+          idx + 1,
+          escapeCsv(item.dateStr || "-"),
+          escapeCsv(item.id),
+          escapeCsv(item.name),
+          item.qty,
+          escapeCsv(item.unit),
+          item.count,
+          escapeCsv(byUserStr)
+        ]);
+      });
+
+      const csvContent = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `สรุปเบิกวัสดุ_${user}_${dateStamp}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      Swal.fire({
+        icon: 'success',
+        title: 'ดาวน์โหลดไฟล์ CSV เรียบร้อย!',
+        text: 'สามารถเปิดดูข้อมูลใน Excel หรือ Google Sheets ได้ทันทีครับ',
         timer: 2000,
         showConfirmButton: false
       });

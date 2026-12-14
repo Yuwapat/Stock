@@ -16,6 +16,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- ไลบรารีสร้างไฟล์ PDF โดยตรง (ใช้งานได้ 100% บนมือถือและ PWA) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <!-- Google Identity Services สำหรับดึงอีเมลอัตโนมัติ -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
@@ -408,9 +410,9 @@
             <!-- ปุ่มส่งออกใบเสร็จ (PDF / CSV / คัดลอก) -->
             <div class="space-y-2 pt-1">
               <div class="grid grid-cols-2 gap-2">
-                <button onclick="exportReceiptPDF()" class="py-2.5 px-3 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                  <span>บันทึก PDF / พิมพ์</span>
+                <button id="btn-export-pdf" onclick="exportReceiptPDF()" class="py-2.5 px-3 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>บันทึกไฟล์ PDF</span>
                 </button>
                 <button onclick="exportReceiptCSV()" class="py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-bold text-xs rounded-xl shadow-2xs flex items-center justify-center gap-1.5 transition">
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -1288,50 +1290,88 @@
       document.getElementById('rcp-total-qty').innerText = `${totalUnits} หน่วย`;
 
       const lines = summaryList.map((item, idx) => {
-        const dText = item.dateStr ? ` [วันที่ ${item.dateStr}]` : "";
-        let baseLine = `${idx + 1}. ${item.name} : ${item.qty} ${item.unit}${dText}`;
-        if (isAllUsers) {
-          const uText = Object.entries(item.byUser).map(([u, q]) => `${u} ${q}`).join(', ');
-          baseLine += `\n   └ ผู้เบิก: ${uText}`;
-        }
-        return baseLine;
+        const who = isAllUsers ? ` [${Object.entries(item.byUser).map(([u, q]) => `${u}:${q}`).join(', ')}]` : "";
+        const dTxt = item.dateStr ? ` (${item.dateStr})` : "";
+        return `${idx + 1}. ${item.name} = ${item.qty} ${item.unit}${dTxt}${who}`;
       });
-
       currentReceiptShareText =
-        `🧾 ใบเสร็จสรุปการเบิกวัสดุ\n` +
-        `🏫 รร.อนุบาลยุวพัฒน์นครสวรรค์\n` +
-        `👤 ผู้เบิก: ${selectedUser === "__ALL__" ? "รวมผู้เบิกทุกคน" : selectedUser}\n` +
-        `📅 รอบสรุป: ${periodTitle}\n` +
-        `------------------------\n` +
-        lines.join("\n") + `\n` +
-        `------------------------\n` +
-        `รวมทั้งหมด: ${summaryList.length} รายการ (${totalUnits} หน่วย)`;
+        `🧾 ใบสรุปรายการเบิกวัสดุ\n` +
+        `โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์\n` +
+        `ผู้เบิก: ${selectedUser === "__ALL__" ? "รวมผู้เบิกทุกคน" : selectedUser}\n` +
+        `รอบสรุป: ${periodTitle}\n` +
+        `--------------------------\n` +
+        lines.join("\n") +
+        `\n--------------------------\n` +
+        `รวมทั้งสิ้น: ${summaryList.length} รายการ (${totalUnits} หน่วย)`;
     }
 
     function copyReceiptText() {
       if (!currentReceiptShareText) return;
-      const textarea = document.createElement('textarea');
+      const textarea = document.createElement("textarea");
       textarea.value = currentReceiptShareText;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
       document.body.appendChild(textarea);
       textarea.select();
-      document.execCommand('copy');
+      try {
+        document.execCommand("copy");
+        Swal.fire({
+          icon: 'success',
+          title: 'คัดลอกใบเสร็จแล้ว!',
+          text: 'สามารถนำไปวางส่งในกลุ่ม LINE หรือ Telegram ได้ทันทีครับ',
+          timer: 1800,
+          showConfirmButton: false
+        });
+      } catch (e) {
+        Swal.fire({ icon: 'error', title: 'คัดลอกไม่สำเร็จ', text: 'กรุณาลองใหม่อีกครั้ง', confirmButtonColor: '#14532d' });
+      }
       document.body.removeChild(textarea);
-
-      Swal.fire({
-        icon: 'success',
-        title: 'คัดลอกใบเสร็จแล้ว!',
-        text: 'สามารถนำไปกดวาง (Paste) ส่งในกลุ่ม LINE ได้ทันทีครับ',
-        timer: 2000,
-        showConfirmButton: false
-      });
     }
 
-    function exportReceiptPDF() {
+    async function exportReceiptPDF() {
       if (!currentReceiptExportData.items || currentReceiptExportData.items.length === 0) {
         Swal.fire({ icon: 'warning', title: 'ไม่มีรายการให้ส่งออก', text: 'ไม่พบรายการเบิกในช่วงเวลาที่เลือกครับ', confirmButtonColor: '#14532d' });
         return;
       }
-      window.print();
+
+      const btn = document.getElementById('btn-export-pdf');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span>กำลังสร้าง PDF...</span>`;
+
+      try {
+        const element = document.getElementById('receipt-paper-box');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        const fileName = `ใบสรุปเบิกวัสดุ_${currentReceiptExportData.user}_${dateStamp}.pdf`;
+
+        if (typeof html2pdf !== 'undefined') {
+          const opt = {
+            margin: [10, 10, 10, 10],
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          };
+
+          await html2pdf().set(opt).from(element).save();
+
+          Swal.fire({
+            icon: 'success',
+            title: 'บันทึกไฟล์ PDF เรียบร้อย!',
+            text: 'ตรวจสอบไฟล์ได้ที่โฟลเดอร์ดาวน์โหลด (Downloads / Files) ในเครื่องครับ',
+            timer: 2500,
+            showConfirmButton: false
+          });
+        } else {
+          window.print();
+        }
+      } catch (err) {
+        console.error("PDF export error:", err);
+        window.print();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
     }
 
     function exportReceiptCSV() {

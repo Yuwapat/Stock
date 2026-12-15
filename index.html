@@ -420,7 +420,7 @@
                 </button>
               </div>
               <button onclick="copyReceiptText()" class="w-full py-2.5 bg-[#14532d] hover:bg-green-900 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 <span>คัดลอกข้อความส่ง LINE / Telegram</span>
               </button>
             </div>
@@ -1340,29 +1340,117 @@
       btn.innerHTML = `<span>กำลังสร้าง PDF...</span>`;
 
       try {
-        const element = document.getElementById('receipt-paper-box');
+        const { user, period, items } = currentReceiptExportData;
         const dateStamp = new Date().toISOString().slice(0, 10);
-        const fileName = `ใบสรุปเบิกวัสดุ_${currentReceiptExportData.user}_${dateStamp}.pdf`;
+        const printDateText = document.getElementById('rcp-print-date').innerText;
+        const refCodeText = document.getElementById('rcp-ref-code').innerText;
+        const fileName = `ใบสรุปเบิกวัสดุ_${user}_${dateStamp}.pdf`;
+
+        let totalUnits = 0;
+        const isAllUsers = user === "รวมผู้เบิกทุกคน";
+
+        const itemsHtml = items.map((item, idx) => {
+          totalUnits += item.qty;
+          const dateTag = item.dateStr ? ` • วันที่ ${escapeHtml(item.dateStr)}` : "";
+          let userBadge = "";
+          if (isAllUsers) {
+            const userDetails = Object.entries(item.byUser)
+              .map(([u, q]) => `${escapeHtml(u)} (${q})`)
+              .join(', ');
+            userBadge = `<div style="margin-top:4px; display:inline-block; padding:2px 8px; background-color:#f0fdf4; border:1px solid #bbf7d0; border-radius:4px; font-size:11px; color:#14532d; font-weight:bold;">ผู้เบิก: ${userDetails}</div>`;
+          }
+
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:8px 0; border-bottom:1px solid #e2e8f0; gap:10px;">
+              <div style="flex:1;">
+                <div style="font-weight:bold; font-size:13px; color:#0f172a;">${idx + 1}. ${escapeHtml(item.name)}</div>
+                <div style="font-size:11px; color:#64748b; margin-top:2px;">รหัส ${escapeHtml(item.id)} • เบิก ${item.count} ครั้ง${dateTag}</div>
+                ${userBadge}
+              </div>
+              <div style="font-weight:bold; font-size:13px; color:#0f172a; white-space:nowrap;">${item.qty} ${escapeHtml(item.unit)}</div>
+            </div>
+          `;
+        }).join('');
+
+        // สร้างกล่องใบเสร็จที่ใช้สี Hex มาตรฐานล้วน (แก้ปัญหา Tailwind oklch ทำให้ตัวหนังสือหายใน PDF)
+        const pdfContainer = document.createElement('div');
+        pdfContainer.style.cssText = 'position:fixed; left:-9999px; top:0; width:380px; background:#ffffff; color:#0f172a; font-family:Sarabun, sans-serif; padding:24px; border:1px solid #cbd5e1;';
+        pdfContainer.innerHTML = `
+          <div style="text-align:center; border-bottom:2px dashed #94a3b8; padding-bottom:14px;">
+            <img src="school-logo.png" onerror="this.style.display='none'" style="width:56px; height:56px; object-fit:contain; margin:0 auto 8px auto; display:block;">
+            <div style="font-weight:bold; font-size:16px; color:#0f172a;">โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์</div>
+            <div style="font-size:12px; color:#475569; margin-top:2px;">ใบสรุปรายการเบิกวัสดุและอุปกรณ์</div>
+          </div>
+
+          <div style="padding:12px 0; border-bottom:1px dashed #94a3b8; font-size:12px; line-height:1.7;">
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:#475569;">ผู้เบิกวัสดุ:</span>
+              <span style="font-weight:bold; color:#0f172a;">${escapeHtml(user)}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:#475569;">รอบสรุปยอด:</span>
+              <span style="font-weight:bold; color:#14532d;">${escapeHtml(period)}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between;">
+              <span style="color:#475569;">วันที่พิมพ์สรุป:</span>
+              <span style="color:#1e293b;">${escapeHtml(printDateText)}</span>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:bold; color:#64748b; padding:10px 0 6px 0; border-bottom:1px solid #cbd5e1;">
+            <span>รายการวัสดุ (รวมยอดสุทธิ)</span>
+            <span>จำนวนเบิก</span>
+          </div>
+
+          <div>${itemsHtml}</div>
+
+          <div style="border-top:2px dashed #94a3b8; padding-top:12px; margin-top:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#334155;">
+              <span>จำนวนรายการทั้งหมด</span>
+              <span style="font-weight:bold;">${items.length} รายการ</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:15px; font-weight:bold; color:#0f172a; margin-top:6px;">
+              <span>รวมเบิกทั้งสิ้น</span>
+              <span style="color:#14532d;">${totalUnits} หน่วย</span>
+            </div>
+          </div>
+
+          <div style="margin-top:18px; padding-top:12px; border-top:1px dashed #94a3b8; text-align:center;">
+            <div style="font-size:10px; font-family:monospace; color:#64748b; letter-spacing:2px;">${escapeHtml(refCodeText)}</div>
+            <div style="font-size:11px; color:#475569; margin-top:4px;">*** ขอบคุณที่ร่วมกันดูแลรักษาอุปกรณ์โรงเรียน ***</div>
+          </div>
+        `;
+
+        document.body.appendChild(pdfContainer);
 
         if (typeof html2pdf !== 'undefined') {
           const opt = {
             margin: [10, 10, 10, 10],
             filename: fileName,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              allowTaint: true,
+              backgroundColor: '#ffffff',
+              scrollX: 0,
+              scrollY: 0
+            },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
           };
 
-          await html2pdf().set(opt).from(element).save();
+          await html2pdf().set(opt).from(pdfContainer).save();
+          document.body.removeChild(pdfContainer);
 
           Swal.fire({
             icon: 'success',
             title: 'บันทึกไฟล์ PDF เรียบร้อย!',
-            text: 'ตรวจสอบไฟล์ได้ที่โฟลเดอร์ดาวน์โหลด (Downloads / Files) ในเครื่องครับ',
-            timer: 2500,
+            text: 'ตัวหนังสือและรายการขึ้นครบสมบูรณ์แล้วครับ',
+            timer: 2200,
             showConfirmButton: false
           });
         } else {
+          document.body.removeChild(pdfContainer);
           window.print();
         }
       } catch (err) {

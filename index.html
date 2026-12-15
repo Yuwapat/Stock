@@ -614,16 +614,24 @@
     function initGoogleAuth() {
       updateEmailUI();
       if (GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID.includes(".apps.googleusercontent.com") && window.google) {
-        google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleCredentialResponse
-        });
-        if (!savedEmail) {
-          google.accounts.id.renderButton(
-            document.getElementById("google-btn-container"),
-            { theme: "outline", size: "small", text: "signin_with", shape: "pill" }
-          );
-          google.accounts.id.prompt();
+        try {
+          google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: handleCredentialResponse,
+            use_fedcm_for_prompt: false
+          });
+          if (!savedEmail) {
+            google.accounts.id.renderButton(
+              document.getElementById("google-btn-container"),
+              { theme: "outline", size: "small", text: "signin_with", shape: "pill" }
+            );
+            // เรียก One Tap อัตโนมัติเฉพาะเมื่อเปิดนอก iframe เพื่อป้องกัน FedCM NotAllowedError
+            if (window.self === window.top) {
+              google.accounts.id.prompt();
+            }
+          }
+        } catch (e) {
+          console.warn("Google Sign-In init skipped:", e);
         }
       }
     }
@@ -1377,142 +1385,114 @@
           }
         };
 
-        // 3. สร้างรายการวัสดุแต่ละแถวในโครงสร้างเอกสาร PDF ขนาด A4 แบบตารางทางการ
+        // 3. สร้างรายการวัสดุแต่ละแถวในโครงสร้างเอกสาร PDF ขนาด A4 สไตล์ใบเสร็จแม็คโคร
         let totalUnits = 0;
         const tableBody = [
           [
-            { text: 'ลำดับ', bold: true, fontSize: 10.5, color: '#ffffff', fillColor: '#14532d', alignment: 'center', margin: [0, 5, 0, 5] },
-            { text: 'รหัสวัสดุ', bold: true, fontSize: 10.5, color: '#ffffff', fillColor: '#14532d', alignment: 'center', margin: [0, 5, 0, 5] },
-            { text: 'รายการวัสดุ / อุปกรณ์', bold: true, fontSize: 10.5, color: '#ffffff', fillColor: '#14532d', alignment: 'left', margin: [4, 5, 0, 5] },
-            { text: 'วันที่เบิก', bold: true, fontSize: 10.5, color: '#ffffff', fillColor: '#14532d', alignment: 'center', margin: [0, 5, 0, 5] },
-            { text: 'จำนวนเบิก', bold: true, fontSize: 10.5, color: '#ffffff', fillColor: '#14532d', alignment: 'right', margin: [0, 5, 4, 5] }
+            { text: 'ลำดับ', bold: true, fontSize: 9.5, color: '#0f172a', fillColor: '#f1f5f9', alignment: 'center', margin: [0, 4, 0, 4] },
+            { text: 'รหัสวัสดุ', bold: true, fontSize: 9.5, color: '#0f172a', fillColor: '#f1f5f9', alignment: 'center', margin: [0, 4, 0, 4] },
+            { text: 'รายการวัสดุ / อุปกรณ์', bold: true, fontSize: 9.5, color: '#0f172a', fillColor: '#f1f5f9', alignment: 'left', margin: [4, 4, 0, 4] },
+            { text: 'วันที่เบิก', bold: true, fontSize: 9.5, color: '#0f172a', fillColor: '#f1f5f9', alignment: 'center', margin: [0, 4, 0, 4] },
+            { text: 'จำนวนเบิก', bold: true, fontSize: 9.5, color: '#0f172a', fillColor: '#f1f5f9', alignment: 'right', margin: [0, 4, 4, 4] }
           ]
         ];
 
         items.forEach((item, idx) => {
           totalUnits += item.qty;
-          const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
 
           const itemStack = [
-            { text: item.name, bold: true, fontSize: 10.5, color: '#0f172a' },
-            { text: `เบิกทั้งหมด ${item.count} ครั้ง`, fontSize: 9, color: '#64748b', margin: [0, 1, 0, 0] }
+            { text: item.name, bold: true, fontSize: 9.5, color: '#0f172a' },
+            { text: `เบิกทั้งหมด ${item.count} ครั้ง`, fontSize: 8.5, color: '#64748b', margin: [0, 1, 0, 0] }
           ];
 
           if (isAllUsers) {
             const userDetails = Object.entries(item.byUser).map(([u, q]) => `${u} (${q})`).join(', ');
             itemStack.push({
               text: `ผู้เบิก: ${userDetails}`,
-              fontSize: 9,
+              fontSize: 8.5,
               bold: true,
               color: '#14532d',
-              margin: [0, 2, 0, 0]
+              margin: [0, 1.5, 0, 0]
             });
           }
 
           tableBody.push([
-            { text: `${idx + 1}`, fontSize: 10.5, alignment: 'center', fillColor: rowBg, margin: [0, 5, 0, 5] },
-            { text: item.id, fontSize: 10, alignment: 'center', color: '#334155', fillColor: rowBg, margin: [0, 5, 0, 5] },
-            { stack: itemStack, fillColor: rowBg, margin: [4, 5, 4, 5] },
-            { text: item.dateStr || '-', fontSize: 9.5, alignment: 'center', color: '#334155', fillColor: rowBg, margin: [0, 5, 0, 5] },
-            { text: `${item.qty} ${item.unit}`, bold: true, fontSize: 10.5, alignment: 'right', color: '#0f172a', fillColor: rowBg, margin: [0, 5, 4, 5] }
+            { text: `${idx + 1}`, fontSize: 9.5, alignment: 'center', margin: [0, 4, 0, 4] },
+            { text: item.id, fontSize: 9.5, alignment: 'center', color: '#334155', margin: [0, 4, 0, 4] },
+            { stack: itemStack, margin: [4, 4, 4, 4] },
+            { text: item.dateStr || '-', fontSize: 9, alignment: 'center', color: '#334155', margin: [0, 4, 0, 4] },
+            { text: `${item.qty} ${item.unit}`, bold: true, fontSize: 9.5, alignment: 'right', color: '#0f172a', margin: [0, 4, 4, 4] }
           ]);
         });
 
         // แถวสรุปยอดรวมท้ายตาราง
         tableBody.push([
-          { text: `รวมทั้งสิ้น ${items.length} รายการ`, colSpan: 4, bold: true, fontSize: 11, alignment: 'right', fillColor: '#f0fdf4', color: '#14532d', margin: [0, 6, 8, 6] },
+          { text: `รวมทั้งสิ้น ${items.length} รายการ`, colSpan: 4, bold: true, fontSize: 10, alignment: 'right', fillColor: '#f8fafc', color: '#0f172a', margin: [0, 5, 8, 5] },
           {}, {}, {},
-          { text: `${totalUnits} หน่วย`, bold: true, fontSize: 11.5, alignment: 'right', fillColor: '#f0fdf4', color: '#14532d', margin: [0, 6, 4, 6] }
+          { text: `${totalUnits} หน่วย`, bold: true, fontSize: 10.5, alignment: 'right', fillColor: '#f8fafc', color: '#14532d', margin: [0, 5, 4, 5] }
         ]);
 
-        const docContent = [];
-
-        // โลโก้โรงเรียนด้านบนสุด (สมส่วนตามจริง ไม่ยืด)
+        // หัวเอกสารกะทัดรัดสไตล์ใบเสร็จ A4 แม็คโคร (โลโก้เล็กชิดซ้าย + ข้อมูลชิดขวา)
+        const headerLeftCols = [];
         if (logoObj) {
-          docContent.push({
+          headerLeftCols.push({
             image: logoObj.dataUrl,
-            width: 56,
-            alignment: 'center',
-            margin: [0, 0, 0, 8]
+            width: 34,
+            margin: [0, 0, 10, 0]
           });
         }
+        headerLeftCols.push({
+          stack: [
+            { text: 'โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์', bold: true, fontSize: 12.5, color: '#0f172a' },
+            { text: 'ใบสรุปรายการเบิกวัสดุและอุปกรณ์', bold: true, fontSize: 10.5, color: '#14532d', margin: [0, 1, 0, 0] },
+            { text: [{ text: 'ผู้เบิกวัสดุ: ', bold: true, color: '#475569' }, { text: user, bold: true, color: '#0f172a' }], fontSize: 9.5, margin: [0, 3, 0, 0] }
+          ]
+        });
 
-        docContent.push(
-          { text: 'โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์', bold: true, fontSize: 16, alignment: 'center', color: '#0f172a' },
-          { text: 'ใบสรุปรายการเบิกวัสดุและอุปกรณ์', bold: true, fontSize: 12.5, alignment: 'center', color: '#14532d', margin: [0, 2, 0, 12] },
-          {
-            table: {
-              widths: ['*', '*'],
-              body: [[
-                {
-                  stack: [
-                    { text: [{ text: 'ผู้เบิกวัสดุ: ', bold: true, color: '#475569' }, { text: user, bold: true, color: '#0f172a' }], fontSize: 10.5 },
-                    { text: [{ text: 'รอบสรุปยอด: ', bold: true, color: '#475569' }, { text: period, bold: true, color: '#14532d' }], fontSize: 10.5, margin: [0, 3, 0, 0] }
-                  ],
-                  border: [true, true, false, true],
-                  fillColor: '#f8fafc',
-                  margin: [8, 6, 4, 6]
-                },
-                {
-                  stack: [
-                    { text: [{ text: 'วันที่พิมพ์สรุป: ', bold: true, color: '#475569' }, { text: printDateText, color: '#334155' }], fontSize: 10.5, alignment: 'right' },
-                    { text: [{ text: 'เลขที่อ้างอิง: ', bold: true, color: '#475569' }, { text: refCodeText.replace('REF: ', ''), color: '#334155' }], fontSize: 10.5, alignment: 'right', margin: [0, 3, 0, 0] }
-                  ],
-                  border: [false, true, true, true],
-                  fillColor: '#f8fafc',
-                  margin: [4, 6, 8, 6]
-                }
-              ]]
-            },
-            layout: {
-              hLineWidth: () => 0.8,
-              vLineWidth: () => 0.8,
-              hLineColor: () => '#cbd5e1',
-              vLineColor: () => '#cbd5e1'
-            },
-            margin: [0, 0, 0, 12]
-          },
-          {
-            table: {
-              headerRows: 1,
-              widths: [36, 62, '*', 85, 75],
-              body: tableBody
-            },
-            layout: {
-              hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length - 1 || i === node.table.body.length) ? 1 : 0.5,
-              vLineWidth: () => 0.5,
-              hLineColor: (i, node) => (i === 0 || i === 1 || i === node.table.body.length - 1 || i === node.table.body.length) ? '#14532d' : '#cbd5e1',
-              vLineColor: () => '#cbd5e1'
-            }
-          },
-          // ช่องลงชื่อผู้เบิก / ผู้จ่ายวัสดุ ด้านล่างเอกสาร A4
+        const docContent = [
           {
             columns: [
               {
                 width: '*',
-                stack: [
-                  { text: 'ลงชื่อ ...................................................... ผู้เบิกวัสดุ', fontSize: 10.5, alignment: 'center' },
-                  { text: `( ${isAllUsers ? '......................................................' : user} )`, fontSize: 10, alignment: 'center', margin: [0, 4, 0, 0] },
-                  { text: 'วันที่ ........ / ................ / ............', fontSize: 9.5, color: '#64748b', alignment: 'center', margin: [0, 4, 0, 0] }
-                ]
+                columns: headerLeftCols
               },
               {
-                width: '*',
+                width: 'auto',
                 stack: [
-                  { text: 'ลงชื่อ ...................................................... ผู้จ่ายวัสดุ / เจ้าหน้าที่คลัง', fontSize: 10.5, alignment: 'center' },
-                  { text: '( ...................................................... )', fontSize: 10, alignment: 'center', margin: [0, 4, 0, 0] },
-                  { text: 'วันที่ ........ / ................ / ............', fontSize: 9.5, color: '#64748b', alignment: 'center', margin: [0, 4, 0, 0] }
+                  { text: [{ text: 'รอบสรุปยอด: ', bold: true, color: '#475569' }, { text: period, bold: true, color: '#14532d' }], fontSize: 9.5, alignment: 'right' },
+                  { text: [{ text: 'วันที่พิมพ์สรุป: ', bold: true, color: '#475569' }, { text: printDateText, color: '#334155' }], fontSize: 9, alignment: 'right', margin: [0, 2, 0, 0] },
+                  { text: [{ text: 'เลขที่อ้างอิง: ', bold: true, color: '#475569' }, { text: refCodeText.replace('REF: ', ''), color: '#334155' }], fontSize: 9, alignment: 'right', margin: [0, 2, 0, 0] }
                 ]
               }
             ],
-            margin: [0, 36, 0, 0]
+            margin: [0, 0, 0, 10]
+          },
+          {
+            table: {
+              headerRows: 1,
+              widths: [32, 58, '*', 80, 70],
+              body: tableBody
+            },
+            layout: {
+              hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length - 1 || i === node.table.body.length) ? 1 : 0.4,
+              vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length) ? 0.8 : 0.4,
+              hLineColor: (i, node) => (i === 0 || i === 1 || i === node.table.body.length - 1 || i === node.table.body.length) ? '#334155' : '#cbd5e1',
+              vLineColor: () => '#cbd5e1'
+            }
+          },
+          {
+            text: '*** เอกสารสรุปรายการเบิกจากระบบคลังวัสดุและอุปกรณ์ โรงเรียนอนุบาลยุวพัฒน์นครสวรรค์ ***',
+            fontSize: 8.5,
+            color: '#64748b',
+            alignment: 'center',
+            margin: [0, 10, 0, 0]
           }
-        );
+        ];
 
         const docDefinition = {
           pageSize: 'A4',
           pageOrientation: 'portrait',
-          pageMargins: [36, 36, 36, 36],
+          pageMargins: [32, 28, 32, 28],
           defaultStyle: { font: 'Sarabun' },
           content: docContent
         };
